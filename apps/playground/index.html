@@ -7,42 +7,75 @@
   <meta name="description" content="Start a Meta Earth app in minutes: one command, a working ME Pass mini app, and answers to the questions every new builder asks." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%2316a34a'/><path d='M9 17l4.5 4.5L23 11' stroke='white' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
   <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./demo.css" />
 </head>
 <body>
   <header class="hero">
-    <div class="wrap wide hero-grid">
-      <div>
-        <div class="logo"><span class="mark">✓</span> MEkit</div>
-        <h1>Build on Meta Earth<br />without getting stuck.</h1>
-        <p class="lead">One command gives you a working ME Pass mini app that knows who your user is.</p>
+    <div class="wrap wide hero-top">
+      <div class="logo"><span class="mark">✓</span> MEkit</div>
+      <h1>Build on Meta Earth without getting stuck.</h1>
+      <p class="lead">One command gives you a working ME Pass mini app that knows who your user is. Watch it happen:</p>
+    </div>
 
-        <div class="term" aria-label="terminal demo">
-          <div class="term-bar"><i></i><i></i><i></i></div>
-          <div class="term-body">
-            <div><span class="pr">$</span> <span id="typed"></span><span class="caret"></span></div>
-            <div class="out" id="out1">✓ Network settings checked against live testnet</div>
-            <div class="out" id="out2">✓ ME ID lookup ready (main + linked wallets)</div>
-            <div class="out ok" id="out3">✓ Your ME Pass app is ready → npm run dev</div>
+    <div class="wrap wide">
+      <div class="stage" id="stage" data-step="0">
+        <div class="stage-head">
+          <div class="cap"><span class="cap-n" id="capN">1</span><span id="capT">A developer creates an app with one command</span></div>
+          <div class="ctrl">
+            <button id="dPrev" class="c" aria-label="Previous step">‹</button>
+            <button id="dPlay" class="c play" aria-label="Pause">❚❚</button>
+            <button id="dNext" class="c" aria-label="Next step">›</button>
           </div>
         </div>
-        <div class="cmd"><code id="npx">npx github:Kinoko1412/mekit my-app</code><button data-copy="#npx" class="btn">Copy</button></div>
-      </div>
+        <div class="dots" id="dots"></div>
 
-      <div class="phone" aria-label="what you get: a ME Pass mini app">
-        <div class="phone-notch"></div>
-        <div class="phone-screen">
-          <div class="app-top"><span class="app-eyebrow">ME PASS MINI APP</span><b>my-app</b></div>
-          <div class="idcard">
-            <svg class="shield" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5l22 8v16c0 14-9.5 25-22 30C19.5 54 10 43 10 29V13z" fill="#16a34a"/><path d="M21 32l8 8 15-16" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <div class="id-title">Verified human</div>
-            <div class="id-sub">ME ID active · Advanced</div>
-            <div class="id-row"><span>Balance</span><b>12.5 MEC</b></div>
-            <div class="id-row"><span>ME ID</span><b>2612••••••02</b></div>
+        <div class="panes">
+          <!-- developer terminal -->
+          <div class="pane term2">
+            <div class="pane-label">Developer's laptop</div>
+            <div class="tw">
+              <div class="term-bar"><i></i><i></i><i></i><span>terminal</span></div>
+              <div class="tlines" id="tlines"></div>
+            </div>
           </div>
-          <div class="app-btn">Continue</div>
-          <div class="app-note">Only verified people can continue</div>
+
+          <!-- user phone -->
+          <div class="pane">
+            <div class="pane-label">User's phone · ME Pass</div>
+            <div class="ph" id="ph">
+              <div class="ph-notch"></div>
+              <div class="scr" id="scrHome">
+                <div class="statusbar"><span>9:41</span><span>ME Pass</span></div>
+                <div class="apps">
+                  <i class="ai" style="--c:#60a5fa"></i><i class="ai" style="--c:#f59e0b"></i><i class="ai" style="--c:#a78bfa"></i>
+                  <i class="ai" style="--c:#f472b6"></i><i class="ai" style="--c:#34d399"></i><i class="ai" style="--c:#94a3b8"></i>
+                  <i class="ai new" id="newApp"><b>✓</b><em>my-app</em></i>
+                </div>
+              </div>
+              <div class="scr app" id="scrApp">
+                <div class="statusbar dark"><span>9:41</span><span>my-app</span></div>
+                <div class="app-hero"><div class="app-logo">✓</div><b>my-app</b><p>Only verified people can join.</p></div>
+                <div class="app-state" id="appState">
+                  <button class="me-btn" id="meBtn"><span class="ring"></span>Continue with ME Pass</button>
+                </div>
+              </div>
+              <div class="tap" id="tap"></div>
+              <canvas id="confetti" width="300" height="600"></canvas>
+            </div>
+          </div>
+
+          <!-- chain -->
+          <div class="pane">
+            <div class="pane-label">Meta Earth testnet <span class="live" id="liveBadge">● LIVE</span></div>
+            <div class="chain">
+              <div class="blocks" id="blocks"></div>
+              <div class="calls" id="calls"><div class="calls-empty">Waiting for a request…</div></div>
+            </div>
+          </div>
+          <div class="packet" id="packet"></div>
         </div>
       </div>
+      <div class="cmd under"><code id="npx">npx github:Kinoko1412/mekit my-app</code><button data-copy="#npx" class="btn">Copy</button></div>
     </div>
   </header>
 
@@ -103,5 +136,6 @@
 
   <footer class="wrap wide foot">MEkit is a community tool, not an official Meta Earth product. Testnet only.</footer>
   <script type="module" src="./app.js"></script>
+  <script type="module" src="./demo.js"></script>
 </body>
 </html>

@@ -102,24 +102,3 @@ $('#addChain').addEventListener('click', async () => {
   try { await window.ethereum.request({ method: 'wallet_addEthereumChain', params: [metamaskChainParams()] }); msg.textContent = 'Added. Switch to "Meta Earth testnet" in your wallet.' }
   catch (e) { msg.textContent = e.message || 'Cancelled.' }
 })
-
-// ---------- hero terminal animation ----------
-;(function typeDemo() {
-  const cmd = 'npx github:Kinoko1412/mekit my-app'
-  const el = $('#typed'), outs = ['#out1', '#out2', '#out3'].map((s) => $(s))
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (reduce) { el.textContent = cmd; outs.forEach((o) => o.classList.add('show')); return }
-  let i = 0
-  const run = () => {
-    el.textContent = ''; outs.forEach((o) => o.classList.remove('show')); i = 0
-    const t = setInterval(() => {
-      el.textContent = cmd.slice(0, ++i)
-      if (i >= cmd.length) {
-        clearInterval(t)
-        outs.forEach((o, k) => setTimeout(() => o.classList.add('show'), 500 + k * 650))
-        setTimeout(run, 7000)
-      }
-    }, 55)
-  }
-  run()
-})()
