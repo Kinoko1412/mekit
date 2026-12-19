@@ -1,0 +1,14 @@
+[
+  {
+    "label": "refused: wallet has no ME ID",
+    "code": 5,
+    "tx": "490B2908D06D261D6CDA974EB6582C7EE6AAF0AB9C0D8E3160EAB031CACAE4DF",
+    "reason": "no ME ID: this wallet is not an ME ID main account (if it is a linked sub-account, pass `main`)"
+  },
+  {
+    "label": "refused: wallet claims an ME ID it is not linked to",
+    "code": 5,
+    "tx": "12ED1988A06BC87C869161300BCC7B9C874F2B6C74C1BF2CC70258C4EDBB9AFF",
+    "reason": "not linked: me1e20f9ssru0jqfkyjpv2qhfzqkmadds8wd7ddeg is not the main account or the bound sub-account of that ME ID"
+  }
+]

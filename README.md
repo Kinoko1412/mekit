@@ -1,0 +1,98 @@
+# MEkit Sponsor
+
+**Your users' first transactions, paid for by your app — once per verified human.**
+
+A new ME Network user who has just installed a wallet holds 0 MEC, so they cannot do anything in your app until they find MEC somewhere. Today that means a faucet behind an email code and a slider check, or asking a friend.
+
+Paying those first fees for them is cheap. What is hard is doing it without bots creating a thousand wallets and draining your budget. ME Network already knows which wallets belong to a verified human (ME ID), so MEkit Sponsor uses that:
+
+```
+new wallet (0 MEC) ──► Sponsor Vault contract ──► checks ME ID on chain ──► native fee grant from the vault
+                                                                              │
+user's first contract calls, fee_granter = vault ◄────────────────────────────┘   user pays 0
+```
+
+- **One grant per human, not per wallet.** The vault keys grants by ME ID. A second wallet of the same person, including the one sub-account ME allows per ME ID, is refused.
+- **The rules live in the contract.** ME ID status, KYC level, budget, expiry and which messages may be paid for are all enforced on chain. No server holds the deposit. The relayer only asks.
+- **Native, not custom.** The grant is a standard Cosmos `x/feegrant` allowance issued by the contract itself (`CosmosMsg::Stargate` → `MsgGrantAllowance`). Any CosmJS wallet flow can use it by setting `fee.granter`.
+- **Self-cleaning.** If an ME ID is deactivated, anyone can call `Prune` and the vault revokes that grant.
+
+> Status: working on ME testnet (`mechain_400-1`). See [JUDGES.md](JUDGES.md) for a 5-minute check and [docs/VERIFIED.md](docs/VERIFIED.md) for every on-chain transaction.
+
+## What's in the repo
+
+| Path | What it is |
+|---|---|
+| [`contracts/sponsor-vault`](contracts/sponsor-vault) | The CosmWasm contract (Rust). 8 unit tests with a mocked ME ID query. |
+| [`packages/sponsor`](packages/sponsor) | JS SDK (`checkEligibility`, `requestSponsor`, `sponsoredClient`) and a tiny relayer service. |
+| [`apps/site`](apps/site) | Live demo page: vault balance, people sponsored, check any wallet, on-chain evidence. No wallet needed. |
+| [`packages/me-kit`](packages/me-kit) | Zero-dependency helpers used by the above: `me1`/`0x` address conversion, ME ID lookup with sub-account fallback, explorer links. |
+
+## How an app uses it
+
+**1. Deploy a vault and fund it** (once):
+
+```bash
+cd packages/sponsor && npm install
+node scripts/deploy.mjs ../../contracts/sponsor-vault/artifacts/sponsor_vault.wasm 1   # 1 MEC deposit
+```
+
+Instantiate options: `app_name`, `per_human` (umec), `grant_secs` (default 7 days), `allowed_messages` (default: contract calls only), `min_kyc_level` (default 1).
+
+**2. Run the relayer** (pays the 10,000 umec = 0.0001 MEC minimum fee per `Sponsor` call; it never touches the deposit):
+
+```bash
+RELAYER_MNEMONIC="..." VAULT=me1... node src/relayer.js
+```
+
+**3. In your app:**
+
+```js
+import { checkEligibility, requestSponsor, sponsoredClient } from '@mekit/sponsor'
+
+const check = await checkEligibility({ vault, user })        // free; tells you why not, in words
+if (check.eligible) await requestSponsor({ relayerUrl, user }) // vault issues the fee grant
+
+const app = await sponsoredClient(signer, vault)             // every execute() is paid by the vault
+await app.execute(myContract, { mint: {} })
+```
+
+`check.code` is one of `ok`, `no_me_id`, `not_linked`, `inactive`, `kyc_too_low`, `already_sponsored`, `revoked`, `vault_empty`, `paused`, so the app can show the right next step (e.g. "verify your ME ID in ME Pass first").
+
+## Contract interface
+
+| Execute | Who | What |
+|---|---|---|
+| `sponsor { user, main? }` | anyone | Check ME ID (pass `main` when `user` is the sub-account) and issue the grant. |
+| `prune { user }` | anyone | Revoke a grant whose ME ID is no longer active or linked. |
+| `fund {}` | anyone | Add MEC. |
+| `revoke { user }`, `withdraw { amount, to? }`, `update_config { … }` | admin | Operations. |
+
+| Query | Returns |
+|---|---|
+| `check { user, main? }` | `eligible`, `code`, `reason`, masked ME ID, KYC level: a dry run of `sponsor`. |
+| `grant { user }`, `stats {}`, `config {}` | Grant record, totals, settings. |
+
+## Honest limits
+
+- The user's wallet must let the app set `fee.granter`. CosmJS-based wallets and signers can. Whether the ME Pass mini-app bridge (`sendAuthSign`, which documents a `feePayer` field) can use a vault grant is **not verified yet**.
+- ME ID is checked through the Stargate query ME Hub whitelists for contracts (`/metaearth.did.Query/Did`). Sub-accounts are resolved by passing the main account, which the contract then checks against the chain, because the sub-account lookup is not on the whitelist.
+- One grant per human **per vault**. Two different apps can each sponsor the same person once. That is intended: each app pays for its own users.
+- Testnet only so far.
+
+## Build and test
+
+```bash
+# contract (Rust 1.81 for wasmvm 1.4 compatibility; Windows users: set CARGO_TARGET_DIR to an ASCII path)
+cd contracts/sponsor-vault
+cargo test
+RUSTFLAGS="-C link-arg=-s" cargo +1.81.0 build --release --lib --target wasm32-unknown-unknown
+npx wasm-opt -Oz --signext-lowering target/wasm32-unknown-unknown/release/sponsor_vault.wasm -o artifacts/sponsor_vault.wasm
+
+# SDK
+cd packages/sponsor && npm install && npm test
+```
+
+## License
+
+MIT

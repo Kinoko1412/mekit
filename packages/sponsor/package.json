@@ -9,5 +9,15 @@
     "@cosmjs/proto-signing": "^0.36.0",
     "@cosmjs/stargate": "^0.36.0",
     "@cosmjs/cosmwasm-stargate": "^0.36.0"
+  },
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./relayer": "./src/relayer.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "relayer": "node src/relayer.js",
+    "deploy": "node scripts/deploy.mjs"
   }
 }
