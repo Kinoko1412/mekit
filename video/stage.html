@@ -74,9 +74,9 @@ SCENES[2] = { dur: 17.2, build() {
   root.innerHTML = `<div class="bg-dark"></div>
   <div class="abs" style="left:140px;top:110px"><div class="cap">Getting MEC first…</div></div>
   <div class="abs" id="steps" style="left:140px;top:270px;display:flex;gap:30px">${steps.map((s, i) => `<div class="card st" style="width:260px;text-align:center"><div class="ico">${s[0]}</div><b>${s[1]}</b></div>`).join('')}</div>
-  <div class="abs" id="pay" style="left:140px;top:600px"><div class="cap" style="font-size:54px">Apps would pay the fee. <span style="color:var(--mint)">≈ 0.0001 MEC.</span></div></div>
+  <div class="abs" id="pay" style="left:140px;top:600px"><div class="cap" style="font-size:54px">Apps would pay those fees.<br><span style="color:var(--mint)">0.002 MEC ≈ 20 calls per user.</span></div></div>
   <div class="abs" id="bots" style="left:1290px;top:110px;width:520px;height:640px;display:flex;flex-wrap:wrap;gap:12px;align-content:flex-start"></div>
-  <div class="abs" id="botcap" style="left:1290px;top:780px;width:540px"><div class="cap" style="font-size:52px">But per wallet…</div><div class="sub"><span id="cnt">1</span> bot wallets</div>
+  <div class="abs" id="botcap" style="left:1290px;top:780px;width:540px"><div class="cap" style="font-size:52px">But per wallet…</div><div class="sub"><span id="cnt">1</span> bot wallets × 0.002 MEC</div>
     <div style="margin-top:22px;height:22px;border-radius:11px;background:#24344e;overflow:hidden"><div id="budget" style="height:100%;width:100%;background:var(--mint)"></div></div><div class="sub" id="blab" style="margin-top:10px;font-size:26px">app's fee budget</div></div>`
   const bots = byId('bots'); for (let i = 0; i < 72; i++) bots.appendChild($(`<div class="wallet">🤖</div>`))
 }, render(t) {
@@ -132,21 +132,28 @@ SCENES[5] = { dur: 27, build() {
   <div class="abs term" id="tm" style="left:140px;top:200px;width:1640px"><div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
     <pre style="padding:30px 40px;font-size:28px;line-height:1.7">${L.map(l => `<div class="sl" data-t="${l[0]}">${l[1]}</div>`).join('')}</pre></div>
   <div class="abs" id="ex1" style="left:80px;top:170px;width:1760px;border-radius:24px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.5)"><img src="footage/explorer_tx_summary.jpg" style="width:100%;display:block">
-    <div class="abs pill" id="c1" style="left:900px;top:592px;background:var(--mint);color:#06301f">fee 0.0001 MEC · explorer log: "payer": the vault</div>
+    <div class="abs pill" id="c1" style="left:100px;top:528px;background:var(--mint);color:#06301f">signed by the new user · status Success</div>
     <div class="abs" id="r1" style="left:100px;top:452px;width:690px;height:62px;border:5px solid var(--mint);border-radius:14px"></div></div>
+  <div class="abs" id="exl" style="left:80px;top:200px;width:1760px;padding:50px 60px;border-radius:24px;background:#1b1b1d;box-shadow:0 40px 90px rgba(0,0,0,.5)">
+    <div style="font:600 28px Segoe UI;color:#9fb0c8">Explorer · Log tab · raw record of tx 72E3C485…</div>
+    <div style="margin-top:46px;font:700 26px Segoe UI;color:#7fd8b4">signed by the new user</div><img src="footage/log_sender.png" style="display:block;margin-top:12px;height:52px">
+    <div style="margin-top:46px;font:700 26px Segoe UI;color:#7fd8b4">fee 10,000 umec, paid by <span style="color:#fff">me168vnj…r5mr = the Sponsor Vault</span></div>
+    <div style="position:relative;margin-top:12px;display:inline-block"><img src="footage/log_payer.png" style="display:block;height:52px"><div id="rl" style="position:absolute;left:470px;top:-8px;width:1100px;height:66px;border:5px solid var(--mint);border-radius:12px"></div></div>
+    <div style="margin-top:46px;font:500 26px Segoe UI;color:#9fb0c8">The user's wallet paid nothing. <span style="font-family:Consolas;color:#7fd8b4">node evidence/verify.mjs</span> checks this too.</div></div>
   <div class="abs" id="ex2" style="left:80px;top:170px;width:1760px;border-radius:24px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.5)"><img src="footage/explorer_user_balance.jpg" style="width:100%;display:block">
     <div class="abs" id="r2" style="left:106px;top:218px;width:280px;height:90px;border:5px solid var(--mint);border-radius:14px"></div>
     <div class="abs pill" id="c2" style="left:106px;top:322px;background:var(--mint);color:#06301f">ME HUB balance: still 0 MEC</div>
     <div class="abs pill" id="c3" style="left:420px;top:62px;background:#fff1da;color:#9a5f06;font-size:26px">← total includes 1 MEC staked with the testnet ME ID · locked, can't pay fees</div></div>`
 }, render(t) {
   t = t - 1.4
-  byId('tm').style.opacity = t < 13.6 || t > 19.6 ? 1 : 0
+  byId('tm').style.opacity = t < 13.6 || t >= 19.8 ? 1 : 0
   document.querySelectorAll('.sl').forEach(el => { el.style.opacity = t >= +el.dataset.t ? 1 : 0 })
-  const e1 = t > 13.6 && t < 17.4, e2 = t >= 17.4 && t < 19.8
+  const e1 = t > 13.6 && t < 15.4, el = t >= 15.4 && t < 17.6, e2 = t >= 17.6 && t < 19.8
+  byId('exl').style.opacity = el ? 1 : 0; byId('rl').style.opacity = fade(t, 15.9, .4)
   byId('ex1').style.opacity = e1 ? 1 : 0; byId('ex1').style.transform = `scale(${lerp(1.04, 1, out(ramp(t, 13.6, 14.6)))})`
-  byId('c1').style.opacity = fade(t, 14.6, .4); byId('r1').style.opacity = fade(t, 14.2, .4)
+  byId('c1').style.opacity = fade(t, 14.3, .4); byId('r1').style.opacity = fade(t, 14.0, .4)
   byId('ex2').style.opacity = e2 ? 1 : 0
-  byId('c2').style.opacity = fade(t, 17.9, .4); byId('r2').style.opacity = fade(t, 17.7, .4); byId('c3').style.opacity = fade(t, 17.9, .4)
+  byId('c2').style.opacity = fade(t, 17.9, .4); byId('r2').style.opacity = fade(t, 17.7, .4); byId('c3').style.opacity = fade(t, 18.0, .4)
 }}
 
 // 6. Rules + SDK
@@ -160,10 +167,14 @@ SCENES[6] = { dur: 22.5, build() {
   root.innerHTML = `<div class="bg-dark"></div>
   <div class="abs" style="left:140px;top:90px"><div class="cap" style="font-size:56px">All the rules: <span style="color:var(--mint)">one contract function.</span></div></div>
   <div class="abs term" id="code" style="left:140px;top:230px;width:1100px"><div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span style="color:#7f93ad;font-size:22px;margin-left:12px;font-family:Consolas">contract.rs · eligibility()</span></div>
-    <pre style="padding:34px 40px">${rules.map((r, i) => `<div class="rl" style="padding:4px 10px"><span class="c">// ${i + 1}.</span> ${r[0]}</div>`).join('')}<div style="padding:4px 10px"><span class="k">Ok</span>(grant) <span class="c">→ MsgGrantAllowance from the vault</span></div></pre></div>
+    <pre style="padding:26px 40px;font-size:25px;line-height:1.5"><span class="c">// meid.rs: read the ME ID on chain, from inside the contract</span>
+<span class="k">QueryRequest::Stargate</span> { path: <span class="s">"/metaearth.did.Query/Did"</span>, .. }
+<span class="c">// → did · status ACTIVE · kycLevel · sub_account</span>
+
+${rules.map((r, i) => `<div class="rl" style="padding:4px 10px"><span class="c">// ${i + 1}.</span> ${r[0]}</div>`).join('')}<div style="padding:4px 10px"><span class="k">Ok</span>(grant) <span class="c">→ MsgGrantAllowance from the vault</span></div></pre></div>
   <div class="abs" id="tags" style="left:1300px;top:236px;display:flex;flex-direction:column;gap:12px">${rules.map(r => `<div class="pill tg" style="background:var(--mint-soft);color:#0b7a52">✓ ${r[1]}</div>`).join('')}
     <div class="pill tg" style="background:#fff1da;color:#9a5f06">anyone can prune</div></div>
-  <div class="abs term" id="sdk" style="left:140px;top:640px;width:1640px"><pre style="padding:30px 40px;font-size:29px"><span class="c">// for developers: three calls</span>
+  <div class="abs term" id="sdk" style="left:140px;top:712px;width:1640px"><pre style="padding:24px 40px;font-size:27px"><span class="c">// for developers: three calls</span>
 <span class="k">await</span> checkEligibility({ vault, user })     <span class="c">// free · tells you why not</span>
 <span class="k">await</span> requestSponsor({ relayerUrl, user })   <span class="c">// vault checks ME ID, issues the grant</span>
 <span class="k">await</span> app.execute(contract, msg)            <span class="c">// fee.granter = vault · user pays 0</span></pre></div>`
@@ -203,8 +214,8 @@ SCENES['0'] = { dur: 17.5, build() {
   <div class="cap" style="font-size:120px;margin-top:14px">MEkit Sponsor</div>
   <div class="sub" style="font-size:40px;color:#e6eef8;margin-top:12px">Your users' first transactions, paid by your app. <span style="color:var(--mint);font-weight:700">Once per verified human.</span></div></div>`
 }, render(t) {
-  byId('hk').style.opacity = fade(t, .1, .4)
-  document.querySelectorAll('.hl0').forEach((el, i) => { const f = fade(t, [2.2, 5.2, 8.6, 11.4][i], .35); el.style.opacity = f; el.style.transform = `translateX(${lerp(30, 0, f)}px)` })
+  byId('hk').style.opacity = 1
+  document.querySelectorAll('.hl0').forEach((el, i) => { const f = i === 0 ? 1 : fade(t, [0, 5.2, 8.6, 11.4][i], .35); el.style.opacity = f; el.style.transform = `translateX(${lerp(30, 0, f)}px)` })
   const a = fade(t, 13.9, .7); byId('tt').style.opacity = a; byId('tt').style.transform = `translateY(${lerp(30, 0, a)}px)`
 }}
 
@@ -219,7 +230,7 @@ SCENES['6b'] = { dur: 25, build() {
     ['Empty allow-list = pay for anything', 'rejected by config validation'],
   ]
   root.innerHTML = `<div class="bg-dark"></div>
-  <div class="abs" style="left:140px;top:80px"><div class="cap" style="font-size:56px">Built. <span style="color:var(--coral)">Attacked.</span> <span style="color:var(--mint)">Fixed.</span></div><div class="sub">independent adversarial review of the vault · v1 → v4, all on chain</div></div>
+  <div class="abs" style="left:140px;top:80px"><div class="cap" style="font-size:56px">Built. <span style="color:var(--coral)">Attacked.</span> <span style="color:var(--mint)">Fixed.</span></div><div class="sub">a separate reviewer attacked v2 · fixes shipped in v3–v4, all on chain · docs/REVIEW.md</div></div>
   <div class="abs" style="left:140px;top:270px;width:1640px;display:grid;grid-template-columns:1fr 1fr;gap:22px">${issues.map((x, i) => `
     <div class="card iss" style="padding:24px 30px;display:flex;flex-direction:column;gap:8px"><div style="font-size:29px;font-weight:700;color:#b23434" class="q">✕ ${x[0]}</div><div style="font-size:27px;font-weight:700;color:#0b7a52" class="a">✓ ${x[1]}</div></div>`).join('')}</div>
   <div class="abs term" id="cb" style="left:140px;top:760px;width:1640px"><pre style="padding:24px 36px;font-size:26px"><span class="c"># v3, caught by our own verify script: wasmd hid the error text ("codespace: did, code: 111")</span>
