@@ -69,7 +69,7 @@ SCENES[1] = { dur: 9.5, build() {
 }}
 
 // 2. Getting MEC is work; paying per wallet invites bots.
-SCENES[2] = { dur: 14.5, build() {
+SCENES[2] = { dur: 17.2, build() {
   const steps = [['✉️','Email'],['🔢','Code'],['🧩','Puzzle'],['⏳','Wait']]
   root.innerHTML = `<div class="bg-dark"></div>
   <div class="abs" style="left:140px;top:110px"><div class="cap">Getting MEC first…</div></div>
@@ -77,16 +77,16 @@ SCENES[2] = { dur: 14.5, build() {
   <div class="abs" id="pay" style="left:140px;top:600px"><div class="cap" style="font-size:54px">Apps would pay the fee. <span style="color:var(--mint)">≈ 0.0001 MEC.</span></div></div>
   <div class="abs" id="bots" style="left:1290px;top:110px;width:520px;height:640px;display:flex;flex-wrap:wrap;gap:12px;align-content:flex-start"></div>
   <div class="abs" id="botcap" style="left:1290px;top:780px;width:540px"><div class="cap" style="font-size:52px">But per wallet…</div><div class="sub"><span id="cnt">1</span> bot wallets</div>
-    <div style="margin-top:22px;height:22px;border-radius:11px;background:#24344e;overflow:hidden"><div id="budget" style="height:100%;width:100%;background:var(--mint)"></div></div></div>`
+    <div style="margin-top:22px;height:22px;border-radius:11px;background:#24344e;overflow:hidden"><div id="budget" style="height:100%;width:100%;background:var(--mint)"></div></div><div class="sub" id="blab" style="margin-top:10px;font-size:26px">app's fee budget</div></div>`
   const bots = byId('bots'); for (let i = 0; i < 72; i++) bots.appendChild($(`<div class="wallet">🤖</div>`))
 }, render(t) {
   document.querySelectorAll('.st').forEach((el, i) => { const f = fade(t, .5 + i * .55, .45); el.style.opacity = f; el.style.transform = `translateY(${lerp(40, 0, f)}px)` })
-  byId('pay').style.opacity = fade(t, 4.6, .6)
-  byId('botcap').style.opacity = fade(t, 8.6, .5)
-  const n = Math.floor(lerp(0, 72, ease(ramp(t, 9, 13.4))))
+  byId('pay').style.opacity = fade(t, 9.4, .6)
+  byId('botcap').style.opacity = fade(t, 11.8, .5)
+  const n = Math.floor(lerp(0, 72, ease(ramp(t, 12.2, 16.4))))
   document.querySelectorAll('.wallet').forEach((w, i) => { w.style.opacity = i < n ? 1 : 0; w.style.transform = `scale(${i < n ? 1 : .3})` })
-  byId('cnt').textContent = Math.max(1, Math.floor(lerp(1, 1000, ease(ramp(t, 9, 13.4))))).toLocaleString('en-US')
-  const left = 1 - ease(ramp(t, 9.3, 13.6)); byId('budget').style.width = `${left * 100}%`; byId('budget').style.background = left < .3 ? 'var(--coral)' : left < .6 ? 'var(--amber)' : 'var(--mint)'
+  byId('cnt').textContent = Math.max(1, Math.floor(lerp(1, 1000, ease(ramp(t, 12.2, 16.4))))).toLocaleString('en-US')
+  const left = 1 - ease(ramp(t, 12.5, 16.6)); byId('budget').style.width = `${left * 100}%`; byId('blab').textContent = left < .05 ? 'app\'s fee budget: drained' : 'app\'s fee budget'; byId('blab').style.color = left < .05 ? 'var(--coral)' : ''; byId('budget').style.background = left < .3 ? 'var(--coral)' : left < .6 ? 'var(--amber)' : 'var(--mint)'
 }}
 
 // 3. The idea: one grant per ME ID, checked by a contract.
@@ -116,7 +116,7 @@ SCENES[3] = { dur: 16, build() {
 }}
 
 // 5. The real run (output of packages/sponsor/scripts/story.mjs, 2026-12-19, hashes shortened), then the explorer.
-SCENES[5] = { dur: 25.5, build() {
+SCENES[5] = { dur: 27, build() {
   const L = [
     [0.4, '<span class="k">$</span> node scripts/story.mjs   <span class="c"># ME testnet, real keys, real vault</span>'],
     [1.6, 'user me1e20f9…d7ddeg  <span class="s">spendable balance 0 umec</span>  <span class="c">(new testnet ME ID)</span>'],
@@ -131,21 +131,22 @@ SCENES[5] = { dur: 25.5, build() {
   <div class="abs" style="left:140px;top:80px"><div class="cap" style="font-size:54px">A real new user, <span style="color:var(--mint)">on ME testnet.</span></div></div>
   <div class="abs term" id="tm" style="left:140px;top:200px;width:1640px"><div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
     <pre style="padding:30px 40px;font-size:28px;line-height:1.7">${L.map(l => `<div class="sl" data-t="${l[0]}">${l[1]}</div>`).join('')}</pre></div>
-  <div class="abs" id="ex1" style="left:160px;top:190px;width:1600px;border-radius:24px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.5)"><img src="footage/explorer_tx_summary.jpg" style="width:100%;display:block">
-    <div class="abs pill" id="c1" style="left:830px;top:540px;background:var(--mint);color:#06301f">fee 0.0001 MEC · explorer log: "payer": the vault</div>
-    <div class="abs" id="r1" style="left:92px;top:412px;width:620px;height:56px;border:5px solid var(--mint);border-radius:14px"></div></div>
-  <div class="abs" id="ex2" style="left:160px;top:190px;width:1600px;border-radius:24px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.5)"><img src="footage/explorer_user_balance.jpg" style="width:100%;display:block">
-    <div class="abs" id="r2" style="left:96px;top:200px;width:250px;height:80px;border:5px solid var(--mint);border-radius:14px"></div>
-    <div class="abs pill" id="c2" style="left:96px;top:300px;background:var(--mint);color:#06301f">ME HUB balance: still 0 MEC</div>
-    <div class="abs pill" id="c3" style="left:640px;top:610px;background:#fff1da;color:#9a5f06;font-size:24px">1 MEC came staked with the testnet ME ID · locked, can't pay fees</div></div>`
+  <div class="abs" id="ex1" style="left:80px;top:170px;width:1760px;border-radius:24px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.5)"><img src="footage/explorer_tx_summary.jpg" style="width:100%;display:block">
+    <div class="abs pill" id="c1" style="left:900px;top:592px;background:var(--mint);color:#06301f">fee 0.0001 MEC · explorer log: "payer": the vault</div>
+    <div class="abs" id="r1" style="left:100px;top:452px;width:690px;height:62px;border:5px solid var(--mint);border-radius:14px"></div></div>
+  <div class="abs" id="ex2" style="left:80px;top:170px;width:1760px;border-radius:24px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.5)"><img src="footage/explorer_user_balance.jpg" style="width:100%;display:block">
+    <div class="abs" id="r2" style="left:106px;top:218px;width:280px;height:90px;border:5px solid var(--mint);border-radius:14px"></div>
+    <div class="abs pill" id="c2" style="left:106px;top:322px;background:var(--mint);color:#06301f">ME HUB balance: still 0 MEC</div>
+    <div class="abs pill" id="c3" style="left:420px;top:62px;background:#fff1da;color:#9a5f06;font-size:26px">← total includes 1 MEC staked with the testnet ME ID · locked, can't pay fees</div></div>`
 }, render(t) {
+  t = t - 1.4
   byId('tm').style.opacity = t < 13.6 || t > 19.6 ? 1 : 0
   document.querySelectorAll('.sl').forEach(el => { el.style.opacity = t >= +el.dataset.t ? 1 : 0 })
   const e1 = t > 13.6 && t < 17.4, e2 = t >= 17.4 && t < 19.8
   byId('ex1').style.opacity = e1 ? 1 : 0; byId('ex1').style.transform = `scale(${lerp(1.04, 1, out(ramp(t, 13.6, 14.6)))})`
   byId('c1').style.opacity = fade(t, 14.6, .4); byId('r1').style.opacity = fade(t, 14.2, .4)
   byId('ex2').style.opacity = e2 ? 1 : 0
-  byId('c2').style.opacity = fade(t, 17.9, .4); byId('r2').style.opacity = fade(t, 17.7, .4); byId('c3').style.opacity = fade(t, 18.5, .4)
+  byId('c2').style.opacity = fade(t, 17.9, .4); byId('r2').style.opacity = fade(t, 17.7, .4); byId('c3').style.opacity = fade(t, 17.9, .4)
 }}
 
 // 6. Rules + SDK
@@ -160,7 +161,7 @@ SCENES[6] = { dur: 22.5, build() {
   <div class="abs" style="left:140px;top:90px"><div class="cap" style="font-size:56px">All the rules: <span style="color:var(--mint)">one contract function.</span></div></div>
   <div class="abs term" id="code" style="left:140px;top:230px;width:1100px"><div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span style="color:#7f93ad;font-size:22px;margin-left:12px;font-family:Consolas">contract.rs · eligibility()</span></div>
     <pre style="padding:34px 40px">${rules.map((r, i) => `<div class="rl" style="padding:4px 10px"><span class="c">// ${i + 1}.</span> ${r[0]}</div>`).join('')}<div style="padding:4px 10px"><span class="k">Ok</span>(grant) <span class="c">→ MsgGrantAllowance from the vault</span></div></pre></div>
-  <div class="abs" id="tags" style="left:1300px;top:250px;display:flex;flex-direction:column;gap:22px">${rules.map(r => `<div class="pill tg" style="background:var(--mint-soft);color:#0b7a52">✓ ${r[1]}</div>`).join('')}
+  <div class="abs" id="tags" style="left:1300px;top:236px;display:flex;flex-direction:column;gap:12px">${rules.map(r => `<div class="pill tg" style="background:var(--mint-soft);color:#0b7a52">✓ ${r[1]}</div>`).join('')}
     <div class="pill tg" style="background:#fff1da;color:#9a5f06">anyone can prune</div></div>
   <div class="abs term" id="sdk" style="left:140px;top:640px;width:1640px"><pre style="padding:30px 40px;font-size:29px"><span class="c">// for developers: three calls</span>
 <span class="k">await</span> checkEligibility({ vault, user })     <span class="c">// free · tells you why not</span>
@@ -186,23 +187,25 @@ ${lines.map(l => `<div class="vl">${l.replace(/^ ok /, '<span class="k"> ok </sp
 }}
 
 // 8. End card
-SCENES[8] = { dur: 6, build() {
+SCENES[8] = { dur: 7, build() {
   root.innerHTML = `<div class="bg-dark"></div>
   <div class="abs" id="e" style="left:140px;top:330px"><div style="font-size:30px;font-weight:700;letter-spacing:.14em;color:var(--mint)">MEKIT SPONSOR</div>
   <div class="cap" style="font-size:104px;margin-top:20px">One verified human.<br>One first step, paid.</div>
-  <div class="sub" style="font-family:Consolas;color:#7fd8b4;margin-top:40px">node evidence/verify.mjs</div></div>`
+  <div class="sub" style="font-family:Consolas;color:#7fd8b4;margin-top:40px;font-size:30px;line-height:1.7">live vault on ME testnet · me168vnjxxpa0q4e2fqfxwj6rlah7jrrpmrwmgsjp99rljurr9w3dvqu0r5mr<br>re-check every claim: node evidence/verify.mjs · repo: mekit</div></div>`
 }, render(t) { const f = fade(t, .2, .8); byId('e').style.opacity = f; byId('e').style.transform = `translateY(${lerp(30, 0, f)}px)` }}
 
-// 0. Title
-SCENES['0'] = { dur: 7, build() {
+// 0. Hook: the real run in three lines, then the name.
+SCENES['0'] = { dur: 17.5, build() {
   root.innerHTML = `<div class="bg-dark"></div>
-  <div class="abs" id="tt" style="left:140px;top:300px"><div style="font-size:30px;font-weight:700;letter-spacing:.14em;color:var(--mint)">ME NETWORK · HARBOR · DEVELOPER TOOLING</div>
-  <div class="cap" style="font-size:150px;margin-top:24px">MEkit Sponsor</div>
-  <div class="sub" style="font-size:46px;color:#e6eef8;margin-top:24px">Your users' first transactions, paid by your app.<br><span style="color:var(--mint);font-weight:700">Once per verified human.</span></div></div>
-  <div class="abs" id="tp" style="left:1370px;top:150px"><div class="phone" style="transform:scale(.9)"><div class="screen"><div class="bal">0 MEC<small>new wallet</small></div><div class="row">Guestbook<br><span style="color:var(--ink);font-weight:600">Sign your first message</span></div><div class="btn" style="background:var(--mint);color:#fff">Sign · fee paid by app ✓</div></div></div></div>`
+  <div class="abs term" id="hk" style="left:140px;top:150px;width:1640px"><div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span style="color:#7f93ad;font-size:22px;margin-left:12px;font-family:Consolas">ME testnet · real transactions</span></div>
+    <pre style="padding:34px 44px;font-size:34px;line-height:1.9"><div class="hl0"><span class="c">new user, 0 spendable MEC:</span>  <span class="r">first tx failed · no fee money</span></div><div class="hl0"><span class="c">vault checks their ME ID:</span>   <span class="k">fee grant issued</span></div><div class="hl0"><span class="c">same user tries again:</span>      <span class="k">success · fee paid by the vault</span></div><div class="hl0"><span class="c">same human asks again:</span>      <span class="r">refused · one grant per human</span></div></pre></div>
+  <div class="abs" id="tt" style="left:140px;top:640px"><div style="font-size:28px;font-weight:700;letter-spacing:.14em;color:var(--mint)">ME NETWORK · HARBOR · DEVELOPER TOOLING</div>
+  <div class="cap" style="font-size:120px;margin-top:14px">MEkit Sponsor</div>
+  <div class="sub" style="font-size:40px;color:#e6eef8;margin-top:12px">Your users' first transactions, paid by your app. <span style="color:var(--mint);font-weight:700">Once per verified human.</span></div></div>`
 }, render(t) {
-  const a = fade(t, .2, .9); byId('tt').style.opacity = a; byId('tt').style.transform = `translateY(${lerp(30, 0, a)}px)`
-  const b = fade(t, .9, .9); byId('tp').style.opacity = b; byId('tp').style.transform = `translateY(${lerp(60, 0, b)}px)`
+  byId('hk').style.opacity = fade(t, .1, .4)
+  document.querySelectorAll('.hl0').forEach((el, i) => { const f = fade(t, [2.2, 5.2, 8.6, 11.4][i], .35); el.style.opacity = f; el.style.transform = `translateX(${lerp(30, 0, f)}px)` })
+  const a = fade(t, 13.9, .7); byId('tt').style.opacity = a; byId('tt').style.transform = `translateY(${lerp(30, 0, a)}px)`
 }}
 
 // 6b. Built, attacked, fixed
@@ -233,16 +236,16 @@ SCENES['6b'] = { dur: 25, build() {
 }}
 
 // 8b. Limits & next
-SCENES['8b'] = { dur: 15, build() {
-  root.innerHTML = `<div class="bg-light"></div>
-  <div class="abs" style="left:140px;top:90px"><div class="cap ink" style="font-size:58px">Honest limits. Next steps.</div></div>
-  <div class="abs" style="left:140px;top:250px;width:1640px;display:grid;grid-template-columns:1fr 1fr;gap:36px">
+SCENES['8b'] = { dur: 10, build() {
+  root.innerHTML = `<div class="bg-dark"></div>
+  <div class="abs" style="left:140px;top:90px"><div class="cap" style="font-size:58px">Honest limits. <span style="color:var(--mint)">Next steps.</span></div></div>
+  <div class="abs" style="left:140px;top:300px;width:1640px;display:grid;grid-template-columns:1fr 1fr;gap:36px">
     <div class="card" id="lim" style="padding:40px"><div style="font-size:24px;font-weight:800;letter-spacing:.12em;color:#9a5f06">NOT PROVEN YET</div>
-      <div style="font-size:34px;line-height:1.5;margin-top:20px">• ME Pass mini-app bridge spending a vault grant<br>• Mainnet</div></div>
+      <div style="font-size:42px;line-height:1.6;margin-top:24px">• ME Pass mini-app bridge spending a vault grant<br>• Mainnet</div></div>
     <div class="card" id="nxt" style="padding:40px;border-color:var(--mint)"><div style="font-size:24px;font-weight:800;letter-spacing:.12em;color:#0b7a52">NEXT</div>
-      <div style="font-size:34px;line-height:1.5;margin-top:20px">• Top-ups for returning users<br>• Shared vaults: apps co-fund onboarding<br>&nbsp;&nbsp;for the whole ecosystem</div></div>
+      <div style="font-size:42px;line-height:1.6;margin-top:24px">• Top-ups for returning users<br>• Shared vaults: apps co-fund onboarding<br>&nbsp;&nbsp;for the whole ecosystem</div></div>
   </div>`
-}, render(t) { const a = fade(t, .3, .6); byId('lim').style.opacity = a; const b = fade(t, 6.5, .6); byId('nxt').style.opacity = b; byId('nxt').style.transform = `translateY(${lerp(24, 0, b)}px)` }}
+}, render(t) { const a = fade(t, .2, .5); byId('lim').style.opacity = a; const b = fade(t, 3.6, .5); byId('nxt').style.opacity = b; byId('nxt').style.transform = `translateY(${lerp(24, 0, b)}px)` }}
 
 function byId(id) { return document.getElementById(id) }
 window.SCENES = SCENES

@@ -425,7 +425,7 @@ const PLAIN = {
   'refuse-no-me-id': 'Someone asked the vault to sponsor a wallet with no ME ID. The contract said no, on chain.',
   'refuse-not-linked': 'The caller claimed a verified ME ID, but this wallet isn\'t bound to it. The contract checked and said no.',
   'sponsor': 'A verified newcomer is checked by the contract and gets a capped, 7-day fee grant.',
-  'first-tx': 'A wallet with 0 MEC sends a contract call with fee_granter = vault. The user pays nothing.',
+  'first-tx': 'A wallet with 0 spendable MEC sends a contract call with fee_granter = vault. The chain records the fee as spent from the vault; nothing from the user.',
   'refuse-again': 'The same ME ID tries again, even from another wallet. One grant per human, so the contract refuses.',
 }
 const plainFor = (id = '') => PLAIN[id] || PLAIN[id.replace(/^v\d+-/, '')] || ''
