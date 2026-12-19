@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MEkit Sponsor — the first transaction is on us, once per human</title>
+  <meta name="description" content="Gas sponsorship for ME Network apps: one fee grant per verified human (ME ID), enforced by a CosmWasm contract. Live on ME testnet." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%2316a34a'/><circle cx='16' cy='16' r='7' fill='none' stroke='white' stroke-width='3'/><path d='M16 12v8' stroke='white' stroke-width='3' stroke-linecap='round'/></svg>" />
+  <link rel="stylesheet" href="./site.css" />
+</head>
+<body>
+  <a class="skip" href="#check">Skip to the wallet checker</a>
+
+  <!-- ============ HERO ============ -->
+  <header class="hero" id="top">
+    <div class="blob b1" aria-hidden="true"></div>
+    <div class="blob b2" aria-hidden="true"></div>
+    <nav class="wrap nav">
+      <a class="logo" href="#top"><span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 8.5v7"/></svg></span>MEkit <b>Sponsor</b></a>
+      <div class="nav-links">
+        <a href="#live">Live vault</a><a href="#check">Check a wallet</a><a href="#how">How it works</a><a href="#integrate">Integrate</a><a href="#evidence">Evidence</a><a href="#faq">FAQ</a>
+      </div>
+      <span class="chip-live" id="heroBlock"><span class="dot"></span><span>ME testnet</span><b id="heroHeight">connecting…</b></span>
+    </nav>
+
+    <div class="wrap hero-copy">
+      <p class="eyebrow">Gas sponsorship for ME Network apps</p>
+      <h1>New users start with 0&nbsp;MEC.<br /><span class="grad">Pay their first transactions,<br class="br" /> once per human.</span></h1>
+      <p class="lead">An app deposits MEC into a <b>Sponsor Vault</b> contract. The contract checks the user's <b>ME ID</b> on chain and grants a small, capped fee allowance &mdash; one per verified human, so bots can't farm it.</p>
+      <div class="cta">
+        <a class="btn big" href="#check">Check any wallet</a>
+        <a class="btn big ghost" href="#evidence">See it on chain</a>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="flow" id="flow" aria-label="How a new user gets their first transaction paid">
+        <div class="track" aria-hidden="true"><div class="track-fill" id="trackFill"></div></div>
+        <div class="token hide" id="token" aria-hidden="true">MEC</div>
+        <div class="node" data-i="0">
+          <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 9.5h18"/></svg></div>
+          <b>New wallet</b><span class="sub">Balance: <code>0 MEC</code></span><em class="tag">can't pay any fee</em>
+        </div>
+        <div class="node" data-i="1">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8.5-8 9.5C7.5 20.5 4 17 4 12V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
+          <b>ME ID check</b><span class="sub">active · KYC ≥ 1 · not yet sponsored</span><em class="tag">read on chain by the contract</em>
+        </div>
+        <div class="node" data-i="2">
+          <div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12h8M12 8v8"/></svg></div>
+          <b>Fee grant</b><span class="sub"><code>0.002 MEC</code> · 7 days</span><em class="tag">contract calls only</em>
+        </div>
+        <div class="node" data-i="3">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+          <b>First tx sent</b><span class="sub">fee paid by the vault</span><em class="tag">user pays <code>0 MEC</code></em>
+        </div>
+      </div>
+      <p class="flow-cap" id="flowCap" aria-live="polite">&nbsp;</p>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ LIVE VAULT ============ -->
+    <section class="band" id="live">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <p class="eyebrow">Live · read from ME testnet every few seconds</p>
+            <h2>The vault, right now</h2>
+          </div>
+          <div class="sync" id="sync"><span class="ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="prog" id="syncProg" cx="18" cy="18" r="15"/></svg></span><span id="syncTxt">connecting…</span></div>
+        </div>
+
+        <div class="banner" id="liveErr" hidden role="status"></div>
+
+        <div class="live-grid">
+          <div class="tile hero-tile">
+            <span class="t-label">Vault balance</span>
+            <div class="big"><span id="vBal" class="skel">0.0000</span><small>MEC</small></div>
+            <div class="gauge" aria-hidden="true"><div class="gauge-fill" id="vGauge"></div></div>
+            <span class="t-foot" id="vRunwayFoot"><b id="vRunway">…</b></span>
+          </div>
+          <div class="tile"><span class="t-label">Humans sponsored</span><div class="mid" id="vHumans">…</div><span class="t-foot" id="vHumansFoot">by this vault</span></div>
+          <div class="tile"><span class="t-label">Budget per human</span><div class="mid" id="vPer">…</div><span class="t-foot" id="vPerFoot">≈ 20 contract calls</span></div>
+          <div class="tile"><span class="t-label">Grant expires after</span><div class="mid" id="vSecs">…</div><span class="t-foot">unused budget stays in the vault</span></div>
+          <div class="tile"><span class="t-label">Allowed messages</span><div class="mid small" id="vMsgs">…</div><span class="t-foot" id="vKyc">min KYC level …</span></div>
+          <div class="tile"><span class="t-label">Reserved for active grants</span><div class="mid" id="vCommitted">…</div><span class="t-foot" id="vCommittedFoot">the admin can't withdraw this part</span></div>
+          <div class="tile"><span class="t-label">Status</span><div class="mid" id="vStatus">…</div><span class="t-foot" id="vApp">…</span></div>
+        </div>
+
+        <div class="chainbar">
+          <div class="cb-label"><span class="dot"></span>Latest blocks</div>
+          <div class="blocks" id="blocks" aria-live="off"></div>
+          <a class="cb-link" id="vLink" href="#" target="_blank" rel="noopener">Open vault in explorer ↗</a>
+        </div>
+        <p class="addr">Vault contract <code id="vAddr"></code></p>
+
+        <div class="gb" id="gb" hidden>
+          <div class="gb-head">
+            <div><span class="t-label">Demo app · Guestbook</span><h3>First transactions, live</h3>
+              <p class="muted small">The tiny contract a new user calls first. Each signature from a sponsored wallet is a transaction whose fee the vault paid.</p></div>
+            <div class="gb-count"><b id="gbCount">…</b><span>signatures</span></div>
+          </div>
+          <ol class="gb-list" id="gbList"></ol>
+          <a class="gb-link" id="gbLink" href="#" target="_blank" rel="noopener">Guestbook contract in explorer ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CHECK ============ -->
+    <section class="band alt" id="check">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <p class="eyebrow">Free, read-only · nothing is signed</p>
+            <h2>Would the vault sponsor this wallet?</h2>
+            <p class="muted">Paste an <code>me1…</code> or <code>0x…</code> address. We ask the vault contract the same question an app would ask before sponsoring.</p>
+          </div>
+        </div>
+
+        <form id="checkForm" class="checker" autocomplete="off">
+          <label class="sr" for="addr">Wallet address</label>
+          <input id="addr" name="addr" placeholder="me1… or 0x…" spellcheck="false" />
+          <button class="btn" type="submit" id="checkBtn">Check</button>
+        </form>
+        <div class="samples">
+          <span class="muted small">Try a sample:</span>
+          <button class="pill" data-sample="0x277c6db71ed51c59bba07452cd8d4b9fa26ba9b4" type="button"><i class="sw ok"></i>Verified human (linked 0x wallet)</button>
+          <button class="pill" data-sample="me1e20f9ssru0jqfkyjpv2qhfzqkmadds8wd7ddeg" type="button"><i class="sw no"></i>Wallet with no ME ID</button>
+        </div>
+
+        <div class="check-out" id="checkOut">
+          <ol class="pipe" id="pipe" hidden>
+            <li data-s="addr"><span class="st"></span><div><b>Read the address</b><span class="pd"></span></div></li>
+            <li data-s="link"><span class="st"></span><div><b>Find the ME ID behind it</b><span class="pd"></span></div></li>
+            <li data-s="vault"><span class="st"></span><div><b>Ask the vault contract</b><span class="pd"></span></div></li>
+            <li data-s="grant"><span class="st"></span><div><b>Look for a live fee grant</b><span class="pd"></span></div></li>
+          </ol>
+          <div id="verdict" aria-live="polite"></div>
+        </div>
+        <div class="check-empty" id="checkEmpty">
+          <div class="ghost-card"><span></span><span></span><span></span></div>
+          <p class="muted">Results appear here: a plain-language verdict, the masked ME ID, and what the app would do next.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ HOW ============ -->
+    <section class="band" id="how">
+      <div class="wrap">
+        <div class="sec-head"><div><p class="eyebrow">How it works</p><h2>Three steps, all rules in the contract</h2></div></div>
+
+        <div class="diagram" aria-hidden="true">
+          <svg viewBox="0 0 980 300" class="dia desk">
+            <defs>
+              <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#16a34a"/></marker>
+              <marker id="ahg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7c3aed"/></marker>
+            </defs>
+            <!-- app -->
+            <g class="box"><rect x="20" y="40" width="190" height="96" rx="18"/><text x="115" y="80" class="bt">Your app</text><text x="115" y="104" class="bs">deposits MEC</text></g>
+            <!-- relayer -->
+            <g class="box soft"><rect x="20" y="180" width="190" height="96" rx="18"/><text x="115" y="220" class="bt">Relayer</text><text x="115" y="244" class="bs">holds no deposit</text></g>
+            <!-- vault -->
+            <g class="box vault"><rect x="345" y="40" width="270" height="236" rx="22"/>
+              <text x="480" y="78" class="bt w">Sponsor Vault</text><text x="480" y="100" class="bs w">CosmWasm contract</text>
+              <text x="372" y="140" class="rule">✓ ME ID active</text><text x="372" y="166" class="rule">✓ KYC level ≥ min</text>
+              <text x="372" y="192" class="rule">✓ once per ME ID, ever</text><text x="372" y="218" class="rule">✓ cap 0.002 MEC · 7 days</text>
+              <text x="372" y="244" class="rule">✓ contract calls only</text></g>
+            <!-- user -->
+            <g class="box"><rect x="770" y="40" width="190" height="96" rx="18"/><text x="865" y="80" class="bt">New user</text><text x="865" y="104" class="bs">0 MEC</text></g>
+            <g class="box ok"><rect x="770" y="180" width="190" height="96" rx="18"/><text x="865" y="220" class="bt">First tx</text><text x="865" y="244" class="bs">fee_granter = vault</text></g>
+            <!-- flows -->
+            <path class="flowline" d="M210 88 H340" marker-end="url(#ah)"/>
+            <path class="flowline" d="M210 228 H340" marker-end="url(#ah)"/>
+            <path class="flowline" d="M615 88 H765" marker-end="url(#ah)"/>
+            <path class="flowline" d="M865 136 V175" marker-end="url(#ah)"/>
+            <path class="flowline pay" d="M770 240 C700 240 690 200 618 200" marker-end="url(#ahg)"/>
+            <text x="275" y="78" class="fl">Fund</text><text x="275" y="218" class="fl">Sponsor{user}</text>
+            <text x="690" y="78" class="fl">fee grant</text><text x="694" y="262" class="fl pv">fee paid from vault</text>
+          </svg>
+          <svg viewBox="0 0 340 466" class="dia mob">
+            <g class="box"><rect x="10" y="6" width="150" height="70" rx="16"/><text x="85" y="36" class="bt">Your app</text><text x="85" y="58" class="bs">deposits MEC</text></g>
+            <g class="box soft"><rect x="180" y="6" width="150" height="70" rx="16"/><text x="255" y="36" class="bt">Relayer</text><text x="255" y="58" class="bs">holds no deposit</text></g>
+            <path class="flowline" d="M85 76 V128" marker-end="url(#ah)"/><text x="98" y="108" class="fl" style="text-anchor:start">Fund</text>
+            <path class="flowline" d="M255 76 V128" marker-end="url(#ah)"/><text x="242" y="108" class="fl" style="text-anchor:end">Sponsor</text>
+            <g class="box vault"><rect x="10" y="132" width="320" height="190" rx="20"/>
+              <text x="170" y="166" class="bt w">Sponsor Vault</text><text x="170" y="186" class="bs w">CosmWasm contract</text>
+              <text x="34" y="218" class="rule">✓ ME ID active · KYC ≥ min</text><text x="34" y="244" class="rule">✓ once per ME ID, ever</text>
+              <text x="34" y="270" class="rule">✓ cap 0.002 MEC · 7 days</text><text x="34" y="296" class="rule">✓ contract calls only</text></g>
+            <path class="flowline" d="M85 322 V384" marker-end="url(#ah)"/><text x="98" y="358" class="fl" style="text-anchor:start">fee grant</text>
+            <g class="box"><rect x="10" y="388" width="150" height="70" rx="16"/><text x="85" y="418" class="bt">New user</text><text x="85" y="440" class="bs">0 MEC</text></g>
+            <path class="flowline" d="M160 423 H176" marker-end="url(#ah)"/>
+            <g class="box ok"><rect x="180" y="388" width="150" height="70" rx="16"/><text x="255" y="418" class="bt">First tx</text><text x="255" y="440" class="bs">granter = vault</text></g>
+            <path class="flowline pay" d="M255 388 V326" marker-end="url(#ahg)"/><text x="266" y="352" class="fl pv" style="text-anchor:start">fee</text>
+          </svg>
+          <div class="idpill"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8.5-8 9.5C7.5 20.5 4 17 4 12V6z"/></svg>ME ID module on chain · queried by the contract</div>
+        </div>
+
+        <div class="steps3">
+          <div class="s3"><span class="n">1</span><b>App funds the vault</b><p>MEC goes into the contract, not to a server. The app sets the rules once: budget per human, lifetime, minimum KYC level.</p></div>
+          <div class="s3"><span class="n">2</span><b>Contract checks the human</b><p>When a new wallet arrives, the app's relayer (or the user themself) calls <code>Sponsor</code>. The contract reads the ME ID on chain, follows ME's one sub-account binding, and refuses if that ME ID was already sponsored.</p></div>
+          <div class="s3"><span class="n">3</span><b>User transacts for free</b><p>The vault issues a native fee grant to the wallet. The user's next transactions set <code>fee_granter</code> to the vault and pay nothing until the cap or expiry.</p></div>
+        </div>
+
+        <div class="safe">
+          <div class="safe-i"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><div><b>No hot wallet holds the money</b><p>The deposit sits in the contract. The relayer key only pays for the Sponsor call; a stolen relayer key can at worst sponsor people who were eligible anyway.</p></div></div>
+          <div class="safe-i"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8.5-8 9.5C7.5 20.5 4 17 4 12V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><div><b>One grant per human</b><p>Counted per ME ID, not per wallet, so switching wallets does not help. Revoked ME IDs are never sponsored again. Grants allow contract calls only.</p></div></div>
+          <div class="safe-i"><svg viewBox="0 0 24 24"><path d="M12 4v16M5 20h14M6 8h12M6 8l-3 6h6zM18 8l-3 6h6z"/></svg><div><b>Never promises more than it holds</b><p>A grant is issued only if the balance covers every active grant plus the new one. The admin can't withdraw money promised to active grants.</p></div></div>
+          <div class="safe-i"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></svg><div><b>Only approved callers</b><p>Only the app's approved relayers, its admin, or the user themself can ask for a sponsorship.</p></div></div>
+          <div class="safe-i"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><div><b>Fails closed</b><p>If the ME ID lookup fails, the contract refuses. A broken lookup is never treated as "no ME ID" or "eligible".</p></div></div>
+          <div class="safe-i"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><div><b>Anyone can prune</b><p>Anyone can call <code>Prune</code> to close an expired grant (freeing its budget) or cut one whose ME ID is no longer active or linked.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ INTEGRATE ============ -->
+    <section class="band dark" id="integrate">
+      <div class="wrap">
+        <div class="sec-head"><div><p class="eyebrow">For developers</p><h2>Integrate in 3 calls</h2>
+          <p class="muted">From <code>@mekit/sponsor</code> (in the MEkit repo, <code>packages/sponsor</code>). The relayer is a ~100-line Node service in the same package.</p></div></div>
+        <div class="tabs" role="tablist" aria-label="Integration steps">
+          <button role="tab" aria-selected="true" aria-controls="code0" id="tab0" data-tab="0"><span>1</span>Check</button>
+          <button role="tab" aria-selected="false" aria-controls="code1" id="tab1" data-tab="1" tabindex="-1"><span>2</span>Sponsor</button>
+          <button role="tab" aria-selected="false" aria-controls="code2" id="tab2" data-tab="2" tabindex="-1"><span>3</span>Send, fee-free</button>
+        </div>
+        <div class="codewrap">
+          <div class="code" role="tabpanel" id="code0" aria-labelledby="tab0">
+            <p class="code-why">Before showing any button: is this wallet eligible, and if not, why? Free and read-only.</p>
+<pre><code><span class="k">import</span> { checkEligibility, findMainAccount } <span class="k">from</span> <span class="s">'@mekit/sponsor'</span>
+
+<span class="c">// a linked sub-account (e.g. the ME Pass ETH wallet) needs its ME ID main account</span>
+<span class="k">const</span> main = <span class="k">await</span> findMainAccount(user)
+<span class="k">const</span> v = <span class="k">await</span> checkEligibility({ vault: VAULT, user, main })
+
+<span class="k">if</span> (!v.eligible) showReason(v.code, v.reason) <span class="c">// 'no_me_id' → send to ME Pass</span></code></pre>
+          </div>
+          <div class="code" role="tabpanel" id="code1" aria-labelledby="tab1" hidden>
+            <p class="code-why">Ask your relayer to call <code>Sponsor</code>. It dry-runs <code>check</code> first, so it never spends gas on a call the contract would refuse.</p>
+<pre><code><span class="k">import</span> { requestSponsor } <span class="k">from</span> <span class="s">'@mekit/sponsor'</span>
+
+<span class="k">const</span> { txhash, explorer } = <span class="k">await</span> requestSponsor({
+  relayerUrl: <span class="s">'https://relayer.your-app.example'</span>,
+  user, main,
+})
+<span class="c">// relayer:  RELAYER_MNEMONIC=… VAULT=me1… node src/relayer.js</span></code></pre>
+          </div>
+          <div class="code" role="tabpanel" id="code2" aria-labelledby="tab2" hidden>
+            <p class="code-why">Use the user's own signer. Every <code>execute</code> sets the vault as fee granter; gas is simulated with 40% headroom and never below ME's 10,000&nbsp;umec floor.</p>
+<pre><code><span class="k">import</span> { sponsoredClient } <span class="k">from</span> <span class="s">'@mekit/sponsor'</span>
+
+<span class="k">const</span> app = <span class="k">await</span> sponsoredClient(signer, VAULT)   <span class="c">// signer: the user's wallet</span>
+<span class="k">const</span> res = <span class="k">await</span> app.execute(MY_CONTRACT, { claim_badge: {} })
+<span class="c">// res.transactionHash → fee paid by the vault, user still has 0 MEC</span></code></pre>
+          </div>
+          <button class="copy" id="copyBtn" type="button">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ EVIDENCE ============ -->
+    <section class="band" id="evidence">
+      <div class="wrap">
+        <div class="sec-head"><div><p class="eyebrow">Every claim, a transaction</p><h2>On-chain evidence</h2>
+          <p class="muted">Each row links to ME testnet's explorer. Block and time are read live from the chain.</p></div></div>
+        <div class="ev-legend">
+          <span><i class="b ok"></i>on chain, succeeded</span><span><i class="b refused"></i>refused by the contract (that's the point)</span><span><i class="b pending"></i>coming</span>
+        </div>
+        <div class="evidence" id="evidenceList" aria-live="polite"><p class="muted">Loading evidence…</p></div>
+      </div>
+    </section>
+
+    <!-- ============ FAQ ============ -->
+    <section class="band alt" id="faq">
+      <div class="wrap narrow">
+        <div class="sec-head"><div><p class="eyebrow">Straight answers</p><h2>FAQ</h2></div></div>
+        <div class="faq">
+          <details><summary>Who actually pays?</summary><div class="a">The app. It deposits MEC into its own Sponsor Vault contract; each user's fees come out of that deposit through ME's native fee-grant module. The relayer pays only for the <code>Sponsor</code> call itself (one transaction, at least 10,000&nbsp;umec), and that can in turn run on a fee grant from the app.</div></details>
+          <details><summary>Why one grant per ME ID, not per wallet?</summary><div class="a">Wallets are free to create; humans are not. If the limit were per wallet, one person with a script could drain the vault. The contract records the ME ID it sponsored, so a second wallet belonging to the same person is refused.</div></details>
+          <details><summary>What about sub-accounts (the 0x wallet in ME Pass)?</summary><div class="a">ME lets each ME ID bind one sub-account. The caller passes the ME ID's main account as <code>main</code>; the contract checks the binding on chain and refuses if the wallet is not really bound to it. Either wallet can receive the grant, but the ME ID is counted once.</div></details>
+          <details><summary>What stops bots?</summary><div class="a">Getting an ME ID requires identity verification in ME Pass, so each grant costs a bot operator a verified human. On top of that, every grant is capped (0.002&nbsp;MEC), expires in 7 days, and only pays for contract calls, so it can't be used to move funds out. The app can also raise the minimum KYC level.</div></details>
+          <details><summary>How much does it cost an app?</summary><div class="a">At ME's minimum fee of 10,000&nbsp;umec per transaction, 0.002&nbsp;MEC covers about 20 basic contract calls per human. 1&nbsp;MEC funds about 500 humans. Unused allowance never leaves the vault, and the admin can withdraw the remaining deposit.</div></details>
+          <details><summary>What are the limits today?</summary><div class="a"><ul>
+            <li>The user's wallet must let the app set <code>fee_granter</code> on the transaction. CosmJS signers can; we have <b>not verified</b> whether ME Pass mini-app signing supports it yet.</li>
+            <li>This demo runs on ME testnet only.</li>
+            <li>On ME, part of a contract call's fee goes back to whoever created the contract. In our own Sponsor transaction, 4,000 of the 10,000&nbsp;umec fee went to the contract creator. So an app that deploys its own vault and relays gets roughly 40% of each Sponsor call's fee back. Users' sponsored calls refund the creator of the contract they call, not the vault. Seen on testnet; not a documented guarantee.</li>
+            <li>The grant covers fees, not tokens: users still need MEC for anything that costs MEC beyond gas.</li>
+          </ul></div></details>
+          <details><summary>Why not just tell users to use the faucet?</summary><div class="a">The testnet faucet asks for an email code and a slider puzzle and gives 2&nbsp;MEC a day. That is a lot of friction before a user has seen what your app does. Sponsoring the first few transactions is cheap; the hard part is not getting farmed, which is what ME ID solves.</div></details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <span class="logo small"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 8.5v7"/></svg></span>MEkit <b>Sponsor</b></span>
+      <span class="muted small">Testnet demo for Meta Earth HARBOR · Track 3 developer tooling · reads public chain data only, no wallet needed.</span>
+    </div>
+  </footer>
+
+  <script type="module" src="./site.js"></script>
+</body>
+</html>
