@@ -204,21 +204,30 @@
     },
     {
       "id": "v4-sponsor",
-      "title": "Vault checks a new user's ME ID and issues a fee grant",
-      "tx": "",
-      "expect": "pending"
+      "title": "Vault checks the user's ME ID on chain and issues a fee grant",
+      "tx": "57A3025CAD686C2ADF00DDCE7213BDD7807A22E25D019C29A38D2C8B146143DE",
+      "expect": "success",
+      "events": [
+        [
+          "set_feegrant",
+          "granter",
+          "me168vnjxxpa0q4e2fqfxwj6rlah7jrrpmrwmgsjp99rljurr9w3dvqu0r5mr"
+        ]
+      ]
     },
     {
       "id": "v4-first-tx",
-      "title": "New user (0 MEC) signs the guestbook; fee paid by the vault",
-      "tx": "",
-      "expect": "pending"
+      "title": "New user (0 MEC) signs the guestbook; fee paid by the vault through the grant",
+      "tx": "72E3C4859B7DBF5535E37A6C15DF729CDD2AEA6922F583EC5F25F28DA714FA57",
+      "expect": "success",
+      "feeGranter": "me168vnjxxpa0q4e2fqfxwj6rlah7jrrpmrwmgsjp99rljurr9w3dvqu0r5mr"
     },
     {
       "id": "v4-refuse-again",
       "title": "Refused on chain: same verified human asks a second time",
-      "tx": "",
-      "expect": "pending"
+      "tx": "6C34242B9202F4A7E478E5A756E2AECC86A45D8EF4BEB3C46E155D2AF0D9B9BE",
+      "expect": "refused",
+      "log": "already sponsored"
     }
   ],
   "guestbook": "me10yk359gs92t5m4kx3gfz0kwuyjdvxcr7dks4nf8kx94mscqm252s5hfaqx"

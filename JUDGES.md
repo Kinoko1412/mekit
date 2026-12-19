@@ -8,7 +8,9 @@ Open the demo page (`apps/site`, see README for the hosted link) and:
 
 - watch the **live vault panel**: balance, people sponsored, budget per person, all read from the chain every few seconds;
 - press **"Try a verified ME ID"**: the contract's own `check` query answers *eligible*, with the masked ME ID and KYC level;
-- press **"Try a wallet with no ME ID"**: it answers *no ME ID*, in plain words, with what the app should tell the user.
+- press **"Already sponsored (our demo user)"**: the wallet that made the demo's first sponsored transaction is refused a second grant;
+- press **"Wallet with no ME ID"**: it answers *no ME ID*, in plain words, with what the app should tell the user;
+- scroll to **Guestbook**: the first sponsored signature, from a wallet that has never held MEC.
 
 ## 2. Re-check every on-chain claim (1 minute)
 
@@ -26,8 +28,8 @@ What the record shows:
 | The ME ID check runs inside the contract, sub-accounts included | `v1-sponsor` event `via_sub_account=true`, KYC level 2 |
 | Wallets without a verified human are refused on chain | `v4-refuse-no-me-id`, `v4-refuse-not-linked` |
 | It fails closed: an unreadable ME ID lookup is refused, not let through | `v3-refuse-no-me-id` (found by our own verify script, fixed in v4) |
-| A brand-new user's first transaction is paid by the vault | `v4-first-tx`: fee granter = vault, user balance stays 0 **(pending: being recorded)** |
-| The same human cannot claim twice | `v1` second claim (refused in simulation), `v4-refuse-again` **(pending)** |
+| A brand-new user's first transaction is paid by the vault | `v4-first-tx`: fee granter = vault, user balance stays 0 |
+| The same human cannot claim twice | `v4-refuse-again`: same human, second request, refused on chain |
 
 ## 3. Read the rules (3 minutes)
 

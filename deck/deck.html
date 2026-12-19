@@ -142,7 +142,7 @@
     <tr><td>A contract on ME can issue and revoke native fee grants itself</td><td><span class="pill ok">set_feegrant · revoke_feegrant</span></td></tr>
     <tr><td>ME ID is checked inside the contract, sub-accounts included</td><td><span class="pill ok">via_sub_account = true · KYC 2</span></td></tr>
     <tr><td>No ME ID, or a claimed ME ID that isn't yours: refused</td><td><span class="pill no">refused on chain ×2</span></td></tr>
-    <tr><td>A 0-MEC user's first transaction, paid by the vault</td><td><span class="pill wait" id="first-tx">fee granter = vault</span></td></tr>
+    <tr><td>A 0-MEC user's first transaction, paid by the vault</td><td><span class="pill ok" id="first-tx">fee granter = vault · user balance 0 → 0</span></td></tr>
     <tr><td>Same human asks again: refused</td><td><span class="pill no">refused on chain</span></td></tr>
   </table>
   <pre style="margin-top:30px;font-size:26px;padding:26px 44px">$ node evidence/verify.mjs   <span class="c"># no keys, no install</span>
