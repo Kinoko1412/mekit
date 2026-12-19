@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>__APP_NAME__</title>
+</head>
+<body>
+  <main id="app">
+    <header>
+      <span class="eyebrow">ME Pass mini app · testnet</span>
+      <h1>__APP_NAME__</h1>
+      <p class="muted">Built with MEkit. Edit <code>src/main.ts</code> to make it yours.</p>
+    </header>
+
+    <button id="signin" class="primary">Continue with ME Pass</button>
+    <p id="hostHint" class="muted small"></p>
+
+    <form id="manual" hidden>
+      <label for="addr">Dev mode — paste a testnet address (me1… or 0x…)</label>
+      <div class="row"><input id="addr" autocomplete="off" spellcheck="false" /><button>Check</button></div>
+    </form>
+
+    <section id="card" class="card" hidden></section>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

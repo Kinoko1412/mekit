@@ -1,0 +1,16 @@
+{
+  "name": "__APP_SLUG__",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "pack": "npm run build && node scripts/pack.mjs"
+  },
+  "devDependencies": {
+    "adm-zip": "^0.5.16",
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0"
+  }
+}

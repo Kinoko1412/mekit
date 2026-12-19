@@ -3,52 +3,60 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MEkit — build on Meta Earth in minutes</title>
-  <meta name="description" content="Verified Meta Earth network settings, me1/0x conversion and ME ID lookup — the answers to the questions every new ME builder asks." />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2316a34a'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'>ME</text></svg>" />
+  <title>MEkit — start building on Meta Earth</title>
+  <meta name="description" content="Start a Meta Earth app in minutes: one command, a working ME Pass mini app, and answers to the questions every new builder asks." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%2316a34a'/><path d='M9 17l4.5 4.5L23 11' stroke='white' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <header class="hero">
     <div class="wrap">
-      <span class="badge">Meta Earth · Developer Tools</span>
-      <h1>MEkit</h1>
-      <p class="lead">The answers to the questions every new Meta Earth builder asks — as code that already works.</p>
-      <div class="cmd"><code id="npx">npx github:Kinoko1412/mekit my-app</code><button data-copy="#npx">Copy</button></div>
-      <p class="sub">One command gives you a ME Pass mini app that reads the user's ME ID and MEC balance on testnet.</p>
+      <div class="logo"><span class="mark">✓</span> MEkit</div>
+      <h1>Build on Meta Earth<br />without getting stuck.</h1>
+      <p class="lead">One command gives you a working ME Pass mini app that knows who your user is.</p>
+
+      <div class="steps">
+        <div class="step"><span class="n">1</span><div><b>Create</b><p>Copy the command below</p></div></div>
+        <div class="step"><span class="n">2</span><div><b>Run</b><p>It opens in your browser</p></div></div>
+        <div class="step"><span class="n">3</span><div><b>Publish</b><p>Upload the zip to ME Pass</p></div></div>
+      </div>
+
+      <div class="cmd"><code id="npx">npx github:Kinoko1412/mekit my-app</code><button data-copy="#npx" class="btn">Copy</button></div>
     </div>
   </header>
 
   <main class="wrap">
-    <section class="card" id="inspect">
-      <h2>1 · Who is behind this address?</h2>
-      <p class="hint">Paste a <code>me1…</code> or <code>0x…</code> address. MEkit checks the main-account index <em>and</em> the sub-account index — querying a bound EVM address the usual way returns “DID not found”.</p>
+    <section class="try">
+      <h2>Try it: who is behind a wallet?</h2>
+      <p class="muted">Paste any Meta Earth address. We'll tell you if a verified person owns it.</p>
       <form id="lookup">
-        <input id="addr" placeholder="me1… or 0x…" autocomplete="off" spellcheck="false" />
-        <select id="net"><option value="testnet">Testnet</option></select>
-        <button type="submit">Look up</button>
+        <input id="addr" placeholder="Paste an address (me1… or 0x…)" autocomplete="off" spellcheck="false" />
+        <button type="submit" class="btn big">Check</button>
       </form>
-      <div id="result" class="result" hidden></div>
+      <button type="button" id="sample" class="link">No address handy? Use a sample</button>
+      <div id="result" hidden></div>
     </section>
 
-    <section class="card" id="settings">
-      <h2>2 · Network settings that actually work</h2>
-      <p class="hint">Checked against the live testnet (see <a href="https://github.com/Kinoko1412/mekit/blob/main/docs/VERIFIED.md">VERIFIED.md</a>).</p>
-      <table class="kv" id="kv"></table>
-      <button id="addChain" class="secondary">Add ME testnet to MetaMask</button>
-      <span id="addChainMsg" class="hint"></span>
-    </section>
-
-    <section class="card" id="faq">
-      <h2>3 · Questions builders keep asking</h2>
-      <p class="hint">Collected from the official HARBOR developer chat. Each answer is a tested MEkit call.</p>
+    <section>
+      <h2>Stuck? These questions come up the most</h2>
       <div id="qa"></div>
+    </section>
+
+    <section class="settings">
+      <div>
+        <h2>Connect to the testnet</h2>
+        <p class="muted">Every setting has been checked against the live network.</p>
+      </div>
+      <div class="actions">
+        <button id="addChain" class="btn">Add to MetaMask</button>
+        <button id="copyCfg" class="btn ghost">Copy all settings</button>
+      </div>
+      <p id="cfgMsg" class="muted small"></p>
+      <details class="plain"><summary>Show the settings</summary><table class="kv" id="kv"></table></details>
     </section>
   </main>
 
-  <footer class="wrap foot">
-    MEkit · MIT · not an official Meta Earth product · testnet only by default
-  </footer>
+  <footer class="wrap foot">MEkit is a community tool, not an official Meta Earth product. Testnet only.</footer>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
