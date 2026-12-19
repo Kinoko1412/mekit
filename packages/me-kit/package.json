@@ -1,0 +1,19 @@
+{
+  "name": "@mekit/core",
+  "version": "0.1.0",
+  "description": "Zero-dependency helpers for building on Meta Earth: verified network settings, me1/0x conversion, ME ID lookup (main and sub-account), MEC units.",
+  "type": "module",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test test/unit.test.ts",
+    "test:live": "node --test test/live.test.ts"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  }
+}
