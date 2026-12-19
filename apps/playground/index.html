@@ -10,22 +10,67 @@
 </head>
 <body>
   <header class="hero">
-    <div class="wrap">
-      <div class="logo"><span class="mark">✓</span> MEkit</div>
-      <h1>Build on Meta Earth<br />without getting stuck.</h1>
-      <p class="lead">One command gives you a working ME Pass mini app that knows who your user is.</p>
+    <div class="wrap wide hero-grid">
+      <div>
+        <div class="logo"><span class="mark">✓</span> MEkit</div>
+        <h1>Build on Meta Earth<br />without getting stuck.</h1>
+        <p class="lead">One command gives you a working ME Pass mini app that knows who your user is.</p>
 
-      <div class="steps">
-        <div class="step"><span class="n">1</span><div><b>Create</b><p>Copy the command below</p></div></div>
-        <div class="step"><span class="n">2</span><div><b>Run</b><p>It opens in your browser</p></div></div>
-        <div class="step"><span class="n">3</span><div><b>Publish</b><p>Upload the zip to ME Pass</p></div></div>
+        <div class="term" aria-label="terminal demo">
+          <div class="term-bar"><i></i><i></i><i></i></div>
+          <div class="term-body">
+            <div><span class="pr">$</span> <span id="typed"></span><span class="caret"></span></div>
+            <div class="out" id="out1">✓ Network settings checked against live testnet</div>
+            <div class="out" id="out2">✓ ME ID lookup ready (main + linked wallets)</div>
+            <div class="out ok" id="out3">✓ Your ME Pass app is ready → npm run dev</div>
+          </div>
+        </div>
+        <div class="cmd"><code id="npx">npx github:Kinoko1412/mekit my-app</code><button data-copy="#npx" class="btn">Copy</button></div>
       </div>
 
-      <div class="cmd"><code id="npx">npx github:Kinoko1412/mekit my-app</code><button data-copy="#npx" class="btn">Copy</button></div>
+      <div class="phone" aria-label="what you get: a ME Pass mini app">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="app-top"><span class="app-eyebrow">ME PASS MINI APP</span><b>my-app</b></div>
+          <div class="idcard">
+            <svg class="shield" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5l22 8v16c0 14-9.5 25-22 30C19.5 54 10 43 10 29V13z" fill="#16a34a"/><path d="M21 32l8 8 15-16" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="id-title">Verified human</div>
+            <div class="id-sub">ME ID active · Advanced</div>
+            <div class="id-row"><span>Balance</span><b>12.5 MEC</b></div>
+            <div class="id-row"><span>ME ID</span><b>2612••••••02</b></div>
+          </div>
+          <div class="app-btn">Continue</div>
+          <div class="app-note">Only verified people can continue</div>
+        </div>
+      </div>
     </div>
   </header>
 
-  <main class="wrap">
+  <section class="wrap wide ba">
+    <div class="ba-col">
+      <div class="ba-label bad">Before</div>
+      <div class="bubble">What's the EVM RPC URL and chain id for ME testnet?</div>
+      <div class="bubble">How do I attach my EVM account to my testnet ME ID?</div>
+      <div class="bubble">npm install meta-earth-js-sdk → <code>ENOVERSIONS</code></div>
+      <div class="bubble">Can an EVM contract read ME ID status?</div>
+      <p class="ba-foot">Real questions from the HARBOR developer chat — asked again and again.</p>
+    </div>
+    <div class="ba-arrow" aria-hidden="true">→</div>
+    <div class="ba-col">
+      <div class="ba-label good">After</div>
+      <pre class="snippet"><span class="k">const</span> who = <span class="k">await</span> lookupMeId(address)
+<span class="k">if</span> (who.active) {
+  <span class="c">// a verified person — let them in</span>
+}</pre>
+      <div class="steps">
+        <div class="step"><svg viewBox="0 0 24 24"><path d="M4 17l6-6-6-6M12 19h8"/></svg><div><b>Create</b><p>one command</p></div></div>
+        <div class="step"><svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9z"/></svg><div><b>Run</b><p>opens in your browser</p></div></div>
+        <div class="step"><svg viewBox="0 0 24 24"><path d="M12 3v13M7 8l5-5 5 5M5 21h14"/></svg><div><b>Publish</b><p>upload zip to ME Pass</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <main class="wrap wide">
     <section class="try">
       <h2>Try it: who is behind a wallet?</h2>
       <p class="muted">Paste any Meta Earth address. We'll tell you if a verified person owns it.</p>
@@ -56,7 +101,7 @@
     </section>
   </main>
 
-  <footer class="wrap foot">MEkit is a community tool, not an official Meta Earth product. Testnet only.</footer>
+  <footer class="wrap wide foot">MEkit is a community tool, not an official Meta Earth product. Testnet only.</footer>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
