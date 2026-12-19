@@ -16,6 +16,9 @@ pub struct Config {
     pub allowed_messages: Vec<String>,
     pub min_kyc_level: u8,
     pub paused: bool,
+    /// Besides the admin and the user themselves, only these addresses may call `Sponsor`
+    /// (normally the app's relayer). Stops strangers from spending other people's one grant.
+    pub relayers: Vec<Addr>,
 }
 
 #[cw_serde]
@@ -27,7 +30,17 @@ pub struct Grant {
     pub granted_at: u64,
     pub expires_at: u64,
     pub amount: Uint128,
-    pub revoked: bool,
+    pub status: GrantStatus,
+}
+
+#[cw_serde]
+pub enum GrantStatus {
+    /// Allowance live on chain; its budget is reserved in `Stats.committed`.
+    Active,
+    /// Expired and closed by `Prune`; budget released. The human still cannot claim again.
+    Expired,
+    /// Revoked by the admin or pruned because the ME ID was switched off or unlinked.
+    Revoked,
 }
 
 #[cw_serde]
@@ -36,7 +49,11 @@ pub struct Stats {
     pub humans: u64,
     pub via_sub_account: u64,
     pub pruned: u64,
+    pub expired: u64,
+    pub revoked: u64,
     pub granted_total: Uint128,
+    /// Sum of budgets of grants still Active. The vault never promises more than it holds.
+    pub committed: Uint128,
 }
 
 pub const CONFIG: Item<Config> = Item::new("config");

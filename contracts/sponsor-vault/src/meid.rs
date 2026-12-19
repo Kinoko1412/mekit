@@ -12,7 +12,7 @@ use cosmwasm_schema::cw_serde;
 use cosmwasm_std::{from_json, to_json_vec, Binary, ContractResult, Deps, QueryRequest, SystemResult};
 use serde::Deserialize;
 
-use crate::proto::{fields, put_str};
+use crate::proto::put_str;
 
 pub const DID_QUERY_PATH: &str = "/metaearth.did.Query/Did";
 
@@ -31,20 +31,37 @@ pub fn encode_query(address: &str) -> Binary {
     Binary::from(o)
 }
 
-pub fn lookup(deps: Deps, address: &str) -> Option<MeId> {
+/// `Ok(None)` only when the chain clearly says this address has no ME ID ("DID not found").
+/// Any other failure is `Err(())`, so callers never mistake a broken query for "no ME ID".
+pub fn lookup(deps: Deps, address: &str) -> Result<Option<MeId>, ()> {
     let req: QueryRequest<cosmwasm_std::Empty> = QueryRequest::Stargate {
         path: DID_QUERY_PATH.to_string(),
         data: encode_query(address),
     };
-    let bin = to_json_vec(&req).ok()?;
+    let bin = to_json_vec(&req).map_err(|_| ())?;
     match deps.querier.raw_query(&bin) {
-        SystemResult::Ok(ContractResult::Ok(raw)) => parse(raw.as_slice()),
-        _ => None,
+        SystemResult::Ok(ContractResult::Ok(raw)) => parse(raw.as_slice()).map(Some).ok_or(()),
+        SystemResult::Ok(ContractResult::Err(msg)) if is_not_found(&msg) => Ok(None),
+        _ => Err(()),
     }
 }
 
+/// wasmd redacts module errors passed to contracts down to "codespace: X, code: N" (for
+/// determinism). ME's "DID not found" is codespace `did`, code 111 (REST shows
+/// "codespace did code 111: DID not found"). Any other error is not evidence of absence.
+pub fn is_not_found(msg: &str) -> bool {
+    let m = msg.to_ascii_lowercase();
+    let code_111 = m
+        .find("codespace: did, code: 111")
+        .map(|i| !m[i + "codespace: did, code: 111".len()..].starts_with(|c: char| c.is_ascii_digit()))
+        .unwrap_or(false);
+    code_111 || m.contains("did not found")
+}
+
+/// ME Hub returns proto-JSON for this query (verified on testnet). A raw-protobuf fallback was
+/// removed on review: guessed field numbers could only add risk.
 pub fn parse(raw: &[u8]) -> Option<MeId> {
-    parse_json(raw).or_else(|| parse_proto(raw))
+    parse_json(raw)
 }
 
 #[derive(Deserialize)]
@@ -91,18 +108,3 @@ fn level(s: &str) -> u8 {
     }
 }
 
-fn parse_proto(raw: &[u8]) -> Option<MeId> {
-    let info = fields(raw)?.into_iter().find(|(f, w, _, _)| *f == 1 && *w == 2)?.2;
-    let mut id = MeId { did: String::new(), address: String::new(), active: false, kyc_level: 0, sub_account: String::new() };
-    for (f, w, s, v) in fields(info)? {
-        match (f, w) {
-            (1, 2) => id.did = String::from_utf8(s.to_vec()).ok()?,
-            (2, 2) => id.address = String::from_utf8(s.to_vec()).ok()?,
-            (4, 0) => id.active = v == 1,
-            (6, 0) => id.kyc_level = if v <= 5 { v as u8 } else { 0 },
-            (7, 2) => id.sub_account = String::from_utf8(s.to_vec()).ok()?,
-            _ => {}
-        }
-    }
-    if id.did.is_empty() { None } else { Some(id) }
-}

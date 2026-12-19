@@ -36,19 +36,19 @@ if (!check.eligible) process.exit(2)
 const sMsg = { sponsor: { user, main } }
 const s = await rc.execute(relayer, dep.vault, sMsg, await autoFee(rc, relayer, [execMsg(relayer, dep.vault, sMsg)], 'mekit sponsor'), 'mekit sponsor')
 log('   sponsored:', explorerTx(s.transactionHash))
-ev.push({ id: 'v2-sponsor', title: `Vault checks the user's ME ID on chain and issues a fee grant${main ? ' (via sub-account binding)' : ''}`, tx: s.transactionHash, expect: 'success', events: [['set_feegrant', 'granter', dep.vault]] })
+ev.push({ id: 'v4-sponsor', title: `Vault checks the user's ME ID on chain and issues a fee grant${main ? ' (via sub-account binding)' : ''}`, tx: s.transactionHash, expect: 'success', events: [['set_feegrant', 'granter', dep.vault]] })
 log('   allowance:', JSON.stringify((await getAllowance({ vault: dep.vault, user }))?.allowance?.allowance?.spend_limit))
 
 // 3. first transaction, paid by the vault
 const before = await bal(user)
 const t = await app.execute(dep.guestbook.address, { sign: { message: 'gm ME, my first tx (fees paid by the app)' } }, 'mekit first sponsored tx')
 log(`3. guestbook signed: ${explorerTx(t.transactionHash)}  code ${t.code}  balance ${before} -> ${await bal(user)} umec`)
-ev.push({ id: 'v2-first-tx', title: 'New user (0 MEC) signs the guestbook; fee paid by the vault through the grant', tx: t.transactionHash, expect: 'success', feeGranter: dep.vault })
+ev.push({ id: 'v4-first-tx', title: 'New user (0 MEC) signs the guestbook; fee paid by the vault through the grant', tx: t.transactionHash, expect: 'success', feeGranter: dep.vault })
 
 // 4. same human again: refused on chain
 const r = await rc.signAndBroadcast(relayer, [execMsg(relayer, dep.vault, sMsg)], minFee(400000), 'mekit sponsor again')
 log(`4. second claim: code ${r.code} ${explorerTx(r.transactionHash)}`, (r.rawLog || '').replace(/^.*?message index: 0: /, '').slice(0, 90))
-ev.push({ id: 'v2-refuse-again', title: 'Refused on chain: same verified human asks a second time', tx: r.transactionHash, expect: 'refused', log: 'already sponsored' })
+ev.push({ id: 'v4-refuse-again', title: 'Refused on chain: same verified human asks a second time', tx: r.transactionHash, expect: 'refused', log: 'already sponsored' })
 
 const f = new URL('../../../evidence/testnet.json', import.meta.url)
 const all = JSON.parse(fs.readFileSync(f, 'utf8'))

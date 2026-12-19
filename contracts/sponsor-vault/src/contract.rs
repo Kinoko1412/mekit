@@ -1,16 +1,19 @@
 #[cfg(not(feature = "library"))]
 use cosmwasm_std::entry_point;
 use cosmwasm_std::{
-    to_json_binary, Addr, BankMsg, Binary, Coin, CosmosMsg, Deps, DepsMut, Env, MessageInfo, Response, StdResult, Uint128,
+    to_json_binary, Addr, BankMsg, Binary, Coin, CosmosMsg, Deps, DepsMut, Env, MessageInfo, Reply, Response, StdResult,
+    Storage, SubMsg, Uint128,
 };
 
 use crate::error::ContractError;
 use crate::meid::{self, MeId};
 use crate::msg::{CheckResponse, ExecuteMsg, InstantiateMsg, QueryMsg, DEFAULT_ALLOWED};
 use crate::proto;
-use crate::state::{Config, Grant, Stats, BY_ADDR, BY_DID, CONFIG, STATS};
+use crate::state::{Config, Grant, GrantStatus, Stats, BY_ADDR, BY_DID, CONFIG, STATS};
 
 const DEFAULT_GRANT_SECS: u64 = 7 * 24 * 3600;
+/// Reply id for revokes whose allowance may already be gone (fully spent or expired on chain).
+const REVOKE_TOLERANT: u64 = 1;
 
 pub fn mask_did(did: &str) -> String {
     let n = did.chars().count();
@@ -20,6 +23,10 @@ pub fn mask_did(did: &str) -> String {
     let head: String = did.chars().take(6).collect();
     let tail: String = did.chars().skip(n - 2).collect();
     format!("{head}{}{tail}", "•".repeat(n - 8))
+}
+
+fn addrs(deps: Deps, v: Vec<String>) -> StdResult<Vec<Addr>> {
+    v.iter().map(|a| deps.api.addr_validate(a)).collect()
 }
 
 #[cfg_attr(not(feature = "library"), entry_point)]
@@ -37,6 +44,7 @@ pub fn instantiate(deps: DepsMut, _env: Env, info: MessageInfo, msg: Instantiate
         allowed_messages: msg.allowed_messages.unwrap_or_else(|| vec![DEFAULT_ALLOWED.to_string()]),
         min_kyc_level: msg.min_kyc_level.unwrap_or(1),
         paused: false,
+        relayers: addrs(deps.as_ref(), msg.relayers.unwrap_or_default())?,
     };
     validate(&cfg)?;
     CONFIG.save(deps.storage, &cfg)?;
@@ -48,17 +56,25 @@ pub fn instantiate(deps: DepsMut, _env: Env, info: MessageInfo, msg: Instantiate
 }
 
 fn validate(cfg: &Config) -> Result<(), ContractError> {
+    let bad = |m: &str| Err(ContractError::InvalidConfig(m.into()));
     if cfg.per_human.is_zero() {
-        return Err(ContractError::InvalidConfig("per_human must be > 0".into()));
+        return bad("per_human must be > 0");
     }
     if cfg.grant_secs < 60 || cfg.grant_secs > 365 * 24 * 3600 {
-        return Err(ContractError::InvalidConfig("grant_secs must be between 60 s and 365 days".into()));
+        return bad("grant_secs must be between 60 s and 365 days");
     }
-    if cfg.min_kyc_level > 5 {
-        return Err(ContractError::InvalidConfig("min_kyc_level must be 0..=5".into()));
+    if cfg.min_kyc_level < 1 || cfg.min_kyc_level > 5 {
+        return bad("min_kyc_level must be 1..=5 (an unrecognised KYC level reads as 0, so 0 would let it through)");
     }
     if cfg.app_name.is_empty() || cfg.app_name.len() > 64 {
-        return Err(ContractError::InvalidConfig("app_name must be 1..=64 bytes".into()));
+        return bad("app_name must be 1..=64 bytes");
+    }
+    // An empty list would let grantees spend the vault on any message, including bank sends.
+    if cfg.allowed_messages.is_empty() || cfg.allowed_messages.len() > 8 || cfg.allowed_messages.iter().any(|m| !m.starts_with('/') || m.len() > 128) {
+        return bad("allowed_messages must list 1..=8 message type URLs");
+    }
+    if cfg.relayers.len() > 20 {
+        return bad("at most 20 relayers");
     }
     Ok(())
 }
@@ -66,9 +82,14 @@ fn validate(cfg: &Config) -> Result<(), ContractError> {
 /// Resolve `user` to an ME ID, following the sub-account binding when `main` is given.
 /// Returns the ME ID, the main account it was checked against, and whether `user` is the sub-account.
 fn resolve(deps: Deps, user: &Addr, main: Option<&str>) -> Result<(MeId, Addr, bool), ContractError> {
+    let lookup = |a: &str| match meid::lookup(deps, a) {
+        Ok(Some(id)) => Ok(id),
+        Ok(None) => Err(ContractError::NoMeId),
+        Err(()) => Err(ContractError::MeIdUnavailable),
+    };
     match main {
         None => {
-            let id = meid::lookup(deps, user.as_str()).ok_or(ContractError::NoMeId)?;
+            let id = lookup(user.as_str())?;
             if id.address != user.as_str() {
                 return Err(ContractError::NotLinked { user: user.to_string() });
             }
@@ -76,7 +97,10 @@ fn resolve(deps: Deps, user: &Addr, main: Option<&str>) -> Result<(MeId, Addr, b
         }
         Some(m) => {
             let main_addr = deps.api.addr_validate(m)?;
-            let id = meid::lookup(deps, main_addr.as_str()).ok_or(ContractError::NoMeId)?;
+            let id = lookup(main_addr.as_str())?;
+            if id.address != main_addr.as_str() {
+                return Err(ContractError::NotLinked { user: user.to_string() });
+            }
             if id.address == user.as_str() {
                 return Ok((id, main_addr, false));
             }
@@ -88,7 +112,8 @@ fn resolve(deps: Deps, user: &Addr, main: Option<&str>) -> Result<(MeId, Addr, b
     }
 }
 
-/// Every check `Sponsor` makes, in order. Shared by `Sponsor` and the free `Check` query.
+/// Every check `Sponsor` makes, in order. Shared by `Sponsor` and the free `Check` query, so the
+/// answer an app shows its user is exactly what the contract will do.
 fn eligibility(deps: Deps, env: &Env, cfg: &Config, user: &Addr, main: Option<&str>) -> Result<(MeId, Addr, bool), ContractError> {
     if cfg.paused {
         return Err(ContractError::Paused);
@@ -100,12 +125,20 @@ fn eligibility(deps: Deps, env: &Env, cfg: &Config, user: &Addr, main: Option<&s
     if id.kyc_level < cfg.min_kyc_level {
         return Err(ContractError::KycTooLow { have: id.kyc_level, need: cfg.min_kyc_level });
     }
-    // One grant per human, ever, in this vault. A revoked or pruned grant is not re-issued.
+    // One grant per human, ever, in this vault. Expired or revoked grants are not re-issued.
     if let Some(g) = BY_DID.may_load(deps.storage, &id.did)? {
-        return Err(if g.revoked { ContractError::Revoked } else { ContractError::AlreadySponsored });
+        return Err(if g.status == GrantStatus::Revoked { ContractError::Revoked } else { ContractError::AlreadySponsored });
     }
-    let bal = deps.querier.query_balance(&env.contract.address, &cfg.denom)?;
-    if bal.amount < cfg.per_human {
+    // One wallet, one ME ID: a wallet already sponsored under another ME ID cannot switch.
+    if let Some(prev) = BY_ADDR.may_load(deps.storage, user)? {
+        if prev != id.did {
+            return Err(ContractError::NotLinked { user: user.to_string() });
+        }
+    }
+    // Never promise more than the vault holds: count every grant still active.
+    let committed = STATS.load(deps.storage)?.committed;
+    let bal = deps.querier.query_balance(&env.contract.address, &cfg.denom)?.amount;
+    if bal < committed.checked_add(cfg.per_human).map_err(cosmwasm_std::StdError::from)? {
         return Err(ContractError::VaultEmpty { denom: cfg.denom.clone() });
     }
     Ok((id, main_addr, via_sub))
@@ -121,8 +154,8 @@ pub fn execute(deps: DepsMut, env: Env, info: MessageInfo, msg: ExecuteMsg) -> R
             .add_attribute("action", "fund")
             .add_attribute("from", info.sender)
             .add_attribute("amount", coins_str(&info.funds))),
-        ExecuteMsg::Withdraw { amount, to } => withdraw(deps, info, amount, to),
-        ExecuteMsg::UpdateConfig { app_name, admin, per_human, grant_secs, allowed_messages, min_kyc_level, paused } => {
+        ExecuteMsg::Withdraw { amount, to } => withdraw(deps, env, info, amount, to),
+        ExecuteMsg::UpdateConfig { app_name, admin, per_human, grant_secs, allowed_messages, min_kyc_level, paused, relayers } => {
             let mut cfg = CONFIG.load(deps.storage)?;
             if info.sender != cfg.admin {
                 return Err(ContractError::Unauthorized);
@@ -134,6 +167,7 @@ pub fn execute(deps: DepsMut, env: Env, info: MessageInfo, msg: ExecuteMsg) -> R
             if let Some(v) = allowed_messages { cfg.allowed_messages = v; }
             if let Some(v) = min_kyc_level { cfg.min_kyc_level = v; }
             if let Some(v) = paused { cfg.paused = v; }
+            if let Some(v) = relayers { cfg.relayers = addrs(deps.as_ref(), v)?; }
             validate(&cfg)?;
             CONFIG.save(deps.storage, &cfg)?;
             Ok(Response::new().add_attribute("action", "update_config"))
@@ -148,6 +182,9 @@ fn coins_str(c: &[Coin]) -> String {
 fn sponsor(deps: DepsMut, env: Env, info: MessageInfo, user: String, main: Option<String>) -> Result<Response, ContractError> {
     let cfg = CONFIG.load(deps.storage)?;
     let user = deps.api.addr_validate(&user)?;
+    if info.sender != cfg.admin && info.sender != user && !cfg.relayers.contains(&info.sender) {
+        return Err(ContractError::NotRelayer);
+    }
     let (id, main_addr, via_sub) = eligibility(deps.as_ref(), &env, &cfg, &user, main.as_deref())?;
 
     let now = env.block.time.seconds();
@@ -158,13 +195,6 @@ fn sponsor(deps: DepsMut, env: Env, info: MessageInfo, user: String, main: Optio
         value: proto::msg_grant_allowance(env.contract.address.as_str(), user.as_str(), &allowance),
     };
 
-    // A grantee that was sponsored before under another ME ID is not allowed to switch: one wallet, one ME ID.
-    if let Some(prev) = BY_ADDR.may_load(deps.storage, &user)? {
-        if prev != id.did {
-            return Err(ContractError::NotLinked { user: user.to_string() });
-        }
-    }
-
     BY_DID.save(deps.storage, &id.did, &Grant {
         did: id.did.clone(),
         main: main_addr,
@@ -172,13 +202,14 @@ fn sponsor(deps: DepsMut, env: Env, info: MessageInfo, user: String, main: Optio
         granted_at: now,
         expires_at,
         amount: cfg.per_human,
-        revoked: false,
+        status: GrantStatus::Active,
     })?;
     BY_ADDR.save(deps.storage, &user, &id.did)?;
     STATS.update(deps.storage, |mut s| -> StdResult<_> {
         s.humans += 1;
         if via_sub { s.via_sub_account += 1; }
         s.granted_total += cfg.per_human;
+        s.committed += cfg.per_human;
         Ok(s)
     })?;
 
@@ -195,39 +226,75 @@ fn sponsor(deps: DepsMut, env: Env, info: MessageInfo, user: String, main: Optio
         .add_attribute("requested_by", info.sender))
 }
 
-fn revoke_msg(env_contract: &Addr, grantee: &Addr) -> CosmosMsg {
-    CosmosMsg::Stargate {
-        type_url: proto::MSG_REVOKE_ALLOWANCE.to_string(),
-        value: proto::msg_revoke_allowance(env_contract.as_str(), grantee.as_str()),
-    }
+/// Revoke the allowance, tolerating "not found": the chain deletes allowances that are fully
+/// spent or expired, and that must not make Prune/Revoke fail and leave the record stuck.
+fn revoke_submsg(env: &Env, grantee: &Addr) -> SubMsg {
+    SubMsg::reply_on_error(
+        CosmosMsg::Stargate {
+            type_url: proto::MSG_REVOKE_ALLOWANCE.to_string(),
+            value: proto::msg_revoke_allowance(env.contract.address.as_str(), grantee.as_str()),
+        },
+        REVOKE_TOLERANT,
+    )
 }
 
-fn load_grant(deps: Deps, user: &Addr) -> Result<Grant, ContractError> {
+#[cfg_attr(not(feature = "library"), entry_point)]
+pub fn reply(_deps: DepsMut, _env: Env, msg: Reply) -> Result<Response, ContractError> {
+    // Only REVOKE_TOLERANT uses replies, and only on error: the allowance was already gone.
+    Ok(Response::new().add_attribute("revoke", if msg.id == REVOKE_TOLERANT { "already_gone" } else { "unknown_reply" }))
+}
+
+fn load_active(deps: Deps, user: &Addr) -> Result<Grant, ContractError> {
     let did = BY_ADDR.may_load(deps.storage, user)?.ok_or(ContractError::NoGrant { user: user.to_string() })?;
     let g = BY_DID.load(deps.storage, &did)?;
-    if g.revoked || g.grantee != *user {
+    if g.status != GrantStatus::Active || g.grantee != *user {
         return Err(ContractError::NoGrant { user: user.to_string() });
     }
     Ok(g)
 }
 
+fn close(storage: &mut dyn Storage, g: &mut Grant, status: GrantStatus) -> Result<(), ContractError> {
+    let amount = g.amount;
+    let s = status.clone();
+    g.status = status;
+    BY_DID.save(storage, &g.did.clone(), g)?;
+    STATS.update(storage, |mut st| -> StdResult<_> {
+        st.committed = st.committed.saturating_sub(amount);
+        match s {
+            GrantStatus::Expired => st.expired += 1,
+            GrantStatus::Revoked => st.revoked += 1,
+            GrantStatus::Active => {}
+        }
+        Ok(st)
+    })?;
+    Ok(())
+}
+
 fn prune(deps: DepsMut, env: Env, user: String) -> Result<Response, ContractError> {
     let user = deps.api.addr_validate(&user)?;
-    let mut g = load_grant(deps.as_ref(), &user)?;
-    // Re-check the ME ID behind the grant right now.
+    let mut g = load_active(deps.as_ref(), &user)?;
+
+    // 1. Expired: the chain no longer honours it; release its budget. No revoke needed.
+    if env.block.time.seconds() >= g.expires_at {
+        close(deps.storage, &mut g, GrantStatus::Expired)?;
+        return Ok(Response::new().add_attribute("action", "prune").add_attribute("result", "expired").add_attribute("grantee", user));
+    }
+
+    // 2. Still running: revoke only on clear evidence the human behind it is gone or unlinked.
     let still_ok = match meid::lookup(deps.as_ref(), g.main.as_str()) {
-        Some(id) => id.active && id.did == g.did && (id.address == user.as_str() || id.sub_account == user.as_str()),
-        None => false,
+        Ok(Some(id)) => id.active && id.did == g.did && (id.address == user.as_str() || id.sub_account == user.as_str()),
+        Ok(None) => false,
+        Err(()) => return Err(ContractError::MeIdUnavailable),
     };
     if still_ok {
         return Err(ContractError::StillValid);
     }
-    g.revoked = true;
-    BY_DID.save(deps.storage, &g.did.clone(), &g)?;
-    STATS.update(deps.storage, |mut s| -> StdResult<_> { s.pruned += 1; Ok(s) })?;
+    close(deps.storage, &mut g, GrantStatus::Revoked)?;
+    STATS.update(deps.storage, |mut st| -> StdResult<_> { st.pruned += 1; Ok(st) })?;
     Ok(Response::new()
-        .add_message(revoke_msg(&env.contract.address, &user))
+        .add_submessage(revoke_submsg(&env, &user))
         .add_attribute("action", "prune")
+        .add_attribute("result", "revoked")
         .add_attribute("grantee", user.to_string())
         .add_attribute("me_id", mask_did(&g.did)))
 }
@@ -238,20 +305,25 @@ fn revoke(deps: DepsMut, env: Env, info: MessageInfo, user: String) -> Result<Re
         return Err(ContractError::Unauthorized);
     }
     let user = deps.api.addr_validate(&user)?;
-    let mut g = load_grant(deps.as_ref(), &user)?;
-    g.revoked = true;
-    BY_DID.save(deps.storage, &g.did.clone(), &g)?;
+    let mut g = load_active(deps.as_ref(), &user)?;
+    close(deps.storage, &mut g, GrantStatus::Revoked)?;
     Ok(Response::new()
-        .add_message(revoke_msg(&env.contract.address, &user))
+        .add_submessage(revoke_submsg(&env, &user))
         .add_attribute("action", "revoke")
         .add_attribute("grantee", user)
         .add_attribute("me_id", mask_did(&g.did)))
 }
 
-fn withdraw(deps: DepsMut, info: MessageInfo, amount: Uint128, to: Option<String>) -> Result<Response, ContractError> {
+fn withdraw(deps: DepsMut, env: Env, info: MessageInfo, amount: Uint128, to: Option<String>) -> Result<Response, ContractError> {
     let cfg = CONFIG.load(deps.storage)?;
     if info.sender != cfg.admin {
         return Err(ContractError::Unauthorized);
+    }
+    // The admin cannot pull money already promised to active grants.
+    let committed = STATS.load(deps.storage)?.committed;
+    let bal = deps.querier.query_balance(&env.contract.address, &cfg.denom)?.amount;
+    if bal.saturating_sub(committed) < amount {
+        return Err(ContractError::Committed { committed: format!("{committed}{}", cfg.denom) });
     }
     let to = match to {
         Some(t) => deps.api.addr_validate(&t)?,
@@ -311,6 +383,7 @@ fn check(deps: Deps, env: &Env, user: String, main: Option<String>) -> StdResult
                 ContractError::AlreadySponsored => "already_sponsored",
                 ContractError::Revoked => "revoked",
                 ContractError::VaultEmpty { .. } => "vault_empty",
+                ContractError::MeIdUnavailable => "unavailable",
                 _ => "error",
             };
             base(code, e.to_string(), id, via_sub, false)

@@ -39,6 +39,15 @@ pub enum ContractError {
     #[error("the ME ID behind this grant is still active and linked; nothing to prune")]
     StillValid,
 
+    #[error("only the admin, an approved relayer, or the user themselves can request a sponsorship")]
+    NotRelayer,
+
+    #[error("ME ID lookup failed (chain query error or unexpected response); nothing was changed")]
+    MeIdUnavailable,
+
+    #[error("withdraw would leave less than the {committed} still promised to active grants")]
+    Committed { committed: String },
+
     #[error("invalid config: {0}")]
     InvalidConfig(String),
 }

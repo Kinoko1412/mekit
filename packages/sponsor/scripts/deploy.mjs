@@ -41,5 +41,12 @@ const fund = await client.execute(address, inst.contractAddress, { fund: {} }, a
 out.txs.fund = fund.transactionHash
 console.log('fund', amount, explorerTx(fund.transactionHash))
 
-fs.writeFileSync(new URL('../deployment.testnet.json', import.meta.url), JSON.stringify(out, null, 2))
-console.log(JSON.stringify(out, null, 2))
+// Keep earlier vaults (and the guestbook) on record; the newest vault becomes the live one.
+const file = new URL('../deployment.testnet.json', import.meta.url)
+const prev = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {}
+const { previous, history = [], guestbook, chainId, ...last } = prev
+if (previous) history.push(previous)
+if (last.vault) history.push({ codeId: last.codeId, vault: last.vault, txs: last.txs })
+const next = { chainId: 'mechain_400-1', ...out, guestbook, history }
+fs.writeFileSync(file, JSON.stringify(next, null, 2))
+console.log(JSON.stringify(next, null, 2))

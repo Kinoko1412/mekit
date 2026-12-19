@@ -2,7 +2,7 @@
   "chainId": "mechain_400-1",
   "rest": "https://beta-hub-1317.explorer-testnet.me",
   "explorer": "https://www.explorer-testnet.me/en-US/transactions/",
-  "vault": "me16w597rcqxvdwmgqry8npvy2jxctuu6p5puw7xjtzsz5792fd7kpsh0ex3s",
+  "vault": "me168vnjxxpa0q4e2fqfxwj6rlah7jrrpmrwmgsjp99rljurr9w3dvqu0r5mr",
   "rows": [
     {
       "id": "v1-upload",
@@ -87,15 +87,101 @@
     },
     {
       "id": "v2-refuse-no-me-id",
-      "title": "Refused on chain: wallet has no ME ID",
+      "title": "v2: refused on chain, wallet has no ME ID",
       "tx": "490B2908D06D261D6CDA974EB6582C7EE6AAF0AB9C0D8E3160EAB031CACAE4DF",
       "expect": "refused",
       "log": "no ME ID"
     },
     {
       "id": "v2-refuse-not-linked",
-      "title": "Refused on chain: wallet claims an ME ID it is not linked to",
+      "title": "v2: refused on chain, wallet claims an ME ID it is not linked to",
       "tx": "12ED1988A06BC87C869161300BCC7B9C874F2B6C74C1BF2CC70258C4EDBB9AFF",
+      "expect": "refused",
+      "log": "not linked"
+    },
+    {
+      "id": "v2-withdraw",
+      "title": "Retire v2 after security review, withdraw its deposit",
+      "tx": "133FD4FE1D5381A82760A43CDF616FD5A9867BFD29E1B9B9C85C466171B153C5",
+      "expect": "success"
+    },
+    {
+      "id": "v3-upload",
+      "title": "Upload Sponsor Vault v3 (code 209: fixes from security review)",
+      "tx": "9CD3197178FF9691E1D3182A82B1B7E9BD14CC5A60AD6977F5CFB6D5843E18BE",
+      "expect": "success",
+      "event": [
+        "store_code",
+        "code_id",
+        "209"
+      ]
+    },
+    {
+      "id": "v3-instantiate",
+      "title": "Create vault v3",
+      "tx": "4337ACE60F064217F1AE86A12104723B1FBA5F0FD68B736F90BA5CB6F84E0C46",
+      "expect": "success"
+    },
+    {
+      "id": "v3-fund",
+      "title": "Deposit 1.9 MEC into vault v3",
+      "tx": "DE7A3552A7AD3B3F37D27531EF384CF5BC1E83DB4E0570C47831D72AA847AC25",
+      "expect": "success"
+    },
+    {
+      "id": "v3-refuse-no-me-id",
+      "title": "v3 fails closed: an ME ID lookup it could not interpret was refused, not let through",
+      "tx": "A6C5E43341A752E643B64054679DBAA68F3D7AC8AB8E12CB54416856994397B9",
+      "expect": "refused",
+      "log": "ME ID lookup failed"
+    },
+    {
+      "id": "v3-refuse-not-linked",
+      "title": "Refused on chain: wallet claims an ME ID it is not linked to",
+      "tx": "474A70A42ACD27B9729C22ECACC10FB49CD941A8FD0525C510A073BB583611DD",
+      "expect": "refused",
+      "log": "not linked"
+    },
+    {
+      "id": "v3-withdraw",
+      "title": "Retire v3, withdraw its deposit",
+      "tx": "D1FA5078F1C9497379382F62CD5F09554A6BB71A69A42AB1139BA3329E74D45C",
+      "expect": "success"
+    },
+    {
+      "id": "v4-upload",
+      "title": "Upload Sponsor Vault v4 (code 210: reads wasmd's redacted DID-not-found error)",
+      "tx": "3953288B2AE895777B4DDE5B4CE38A3A32664338FD34B54B1D9182BD60C9A5BF",
+      "expect": "success",
+      "event": [
+        "store_code",
+        "code_id",
+        "210"
+      ]
+    },
+    {
+      "id": "v4-instantiate",
+      "title": "Create vault v4 (live)",
+      "tx": "6B45C27758B2028CF260E8031CC2B002497A25028E070D9F103F07ACAB1DBB7F",
+      "expect": "success"
+    },
+    {
+      "id": "v4-fund",
+      "title": "Deposit 1.9 MEC into vault v4",
+      "tx": "C43C1474815C26C21ADAF8D99F8E690842D910F9A2ECC4699501960B9C53B955",
+      "expect": "success"
+    },
+    {
+      "id": "v4-refuse-no-me-id",
+      "title": "Refused on chain: wallet has no ME ID",
+      "tx": "CF6DA8A3E6BC6BA2ADF276D98880A97D6CE3F6EED238676378BEEB269598343E",
+      "expect": "refused",
+      "log": "no ME ID"
+    },
+    {
+      "id": "v4-refuse-not-linked",
+      "title": "Refused on chain: wallet claims an ME ID it is not linked to",
+      "tx": "C853E3FEFD4FF1E7A272E2CD5F1614F9A0F51C061E05E39362A7AB70A3359479",
       "expect": "refused",
       "log": "not linked"
     },
@@ -117,19 +203,19 @@
       "expect": "success"
     },
     {
-      "id": "v2-sponsor",
+      "id": "v4-sponsor",
       "title": "Vault checks a new user's ME ID and issues a fee grant",
       "tx": "",
       "expect": "pending"
     },
     {
-      "id": "v2-first-tx",
+      "id": "v4-first-tx",
       "title": "New user (0 MEC) signs the guestbook; fee paid by the vault",
       "tx": "",
       "expect": "pending"
     },
     {
-      "id": "v2-refuse-again",
+      "id": "v4-refuse-again",
       "title": "Refused on chain: same verified human asks a second time",
       "tx": "",
       "expect": "pending"

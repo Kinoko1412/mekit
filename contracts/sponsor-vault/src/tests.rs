@@ -14,7 +14,7 @@ use crate::error::ContractError;
 use crate::meid::DID_QUERY_PATH;
 use crate::msg::{CheckResponse, ExecuteMsg, InstantiateMsg, QueryMsg};
 use crate::proto::{self, fields};
-use crate::state::{Grant, Stats};
+use crate::state::{Grant, GrantStatus, Stats};
 
 const VAULT: &str = "cosmos2contract"; // mock_env().contract.address
 const ADMIN: &str = "admin";
@@ -23,6 +23,8 @@ const ALICE_SUB: &str = "alice_evm"; // Alice's bound sub-account
 const BOB: &str = "bob"; // no ME ID
 const CAROL: &str = "carol"; // ME ID, KYC level 0
 const DAVE: &str = "dave"; // ME ID inactive
+const BROKEN: &str = "broken"; // the DID query errors for this one (not "not found")
+const RELAYER: &str = "relayer";
 
 #[derive(Clone)]
 struct Id {
@@ -48,7 +50,13 @@ impl Querier for MeQuerier {
             assert_eq!(path, DID_QUERY_PATH);
             let f = fields(data.as_slice()).unwrap();
             let addr = String::from_utf8(f[0].2.to_vec()).unwrap();
+            if addr == BROKEN {
+                return SystemResult::Ok(ContractResult::Err("rpc error: code = Internal desc = upstream timeout".into()));
+            }
             let ids = self.ids.borrow();
+            if ids.get(&addr).map(|i| i.did) == Some("ERR") {
+                return SystemResult::Ok(ContractResult::Err("rpc error: code = Internal desc = upstream timeout".into()));
+            }
             return match ids.get(&addr) {
                 // The JSON shape wasmd returns, copied from the live REST endpoint.
                 Some(id) => SystemResult::Ok(ContractResult::Ok(Binary::from(
@@ -63,7 +71,7 @@ impl Querier for MeQuerier {
                     .into_bytes(),
                 ))),
                 // Real chain: "codespace did code 111: DID not found"
-                None => SystemResult::Ok(ContractResult::Err("rpc error: code = Unknown desc = DID not found".into())),
+                None => SystemResult::Ok(ContractResult::Err("codespace: did, code: 111".into())),
             };
         }
         self.base.raw_query(bin)
@@ -96,6 +104,7 @@ fn setup(vault_balance: u128) -> (Deps, Rc<RefCell<HashMap<String, Id>>>) {
             grant_secs: Some(3600),
             allowed_messages: None,
             min_kyc_level: None,
+            relayers: Some(vec![RELAYER.into()]),
         },
     )
     .unwrap();
@@ -103,7 +112,7 @@ fn setup(vault_balance: u128) -> (Deps, Rc<RefCell<HashMap<String, Id>>>) {
 }
 
 fn sponsor(deps: &mut Deps, user: &str, main: Option<&str>) -> Result<cosmwasm_std::Response, ContractError> {
-    execute(deps.as_mut(), mock_env(), mock_info("relayer", &[]), ExecuteMsg::Sponsor { user: user.into(), main: main.map(Into::into) })
+    execute(deps.as_mut(), mock_env(), mock_info(RELAYER, &[]), ExecuteMsg::Sponsor { user: user.into(), main: main.map(Into::into) })
 }
 
 fn check(deps: &Deps, user: &str, main: Option<&str>) -> CheckResponse {
@@ -201,7 +210,7 @@ fn anyone_can_prune_a_grant_once_the_me_id_is_switched_off() {
     assert_eq!(type_url, proto::MSG_REVOKE_ALLOWANCE);
     assert_eq!((str_field(value.as_slice(), 1), str_field(value.as_slice(), 2)), (VAULT.to_string(), ALICE.to_string()));
     let g: Option<Grant> = from_json(query(deps.as_ref(), mock_env(), QueryMsg::Grant { user: ALICE.into() }).unwrap()).unwrap();
-    assert!(g.unwrap().revoked);
+    assert_eq!(g.unwrap().status, GrantStatus::Revoked);
     assert!(matches!(prune(&mut deps).unwrap_err(), ContractError::NoGrant { .. }));
     // Even if the ME ID is switched back on, a pruned human does not get a second grant here.
     ids.borrow_mut().get_mut(ALICE).unwrap().active = true;
@@ -215,7 +224,7 @@ fn admin_only_controls() {
     let w = ExecuteMsg::Withdraw { amount: Uint128::new(1), to: None };
     assert_eq!(execute(deps.as_mut(), mock_env(), mock_info("mallory", &[]), w.clone()).unwrap_err(), ContractError::Unauthorized);
     assert!(execute(deps.as_mut(), mock_env(), mock_info(ADMIN, &[]), w).is_ok());
-    let pause = ExecuteMsg::UpdateConfig { app_name: None, admin: None, per_human: None, grant_secs: None, allowed_messages: None, min_kyc_level: None, paused: Some(true) };
+    let pause = ExecuteMsg::UpdateConfig { app_name: None, admin: None, per_human: None, grant_secs: None, allowed_messages: None, min_kyc_level: None, paused: Some(true), relayers: None };
     assert_eq!(execute(deps.as_mut(), mock_env(), mock_info("mallory", &[]), pause.clone()).unwrap_err(), ContractError::Unauthorized);
     execute(deps.as_mut(), mock_env(), mock_info(ADMIN, &[]), pause).unwrap();
     assert_eq!(sponsor(&mut deps, ALICE, None).unwrap_err(), ContractError::Paused);
@@ -223,7 +232,7 @@ fn admin_only_controls() {
 }
 
 fn sponsor_after_unpause(deps: &mut Deps) {
-    let unpause = ExecuteMsg::UpdateConfig { app_name: None, admin: None, per_human: None, grant_secs: None, allowed_messages: None, min_kyc_level: None, paused: Some(false) };
+    let unpause = ExecuteMsg::UpdateConfig { app_name: None, admin: None, per_human: None, grant_secs: None, allowed_messages: None, min_kyc_level: None, paused: Some(false), relayers: None };
     execute(deps.as_mut(), mock_env(), mock_info(ADMIN, &[]), unpause).unwrap();
     assert!(sponsor(deps, ALICE, None).is_ok());
     let revoke = ExecuteMsg::Revoke { user: ALICE.into() };
@@ -236,12 +245,93 @@ fn sponsor_after_unpause(deps: &mut Deps) {
 fn rejects_bad_config() {
     let ids = Rc::new(RefCell::new(HashMap::new()));
     let mut deps: Deps = OwnedDeps { storage: MockStorage::default(), api: MockApi::default(), querier: MeQuerier { base: MockQuerier::new(&[]), ids }, custom_query_type: PhantomData };
-    let bad = InstantiateMsg { app_name: "x".into(), admin: None, denom: None, per_human: Uint128::zero(), grant_secs: None, allowed_messages: None, min_kyc_level: None };
-    assert!(matches!(instantiate(deps.as_mut(), mock_env(), mock_info(ADMIN, &[]), bad).unwrap_err(), ContractError::InvalidConfig(_)));
+    let bad = InstantiateMsg { app_name: "x".into(), admin: None, denom: None, per_human: Uint128::zero(), grant_secs: None, allowed_messages: None, min_kyc_level: None, relayers: None };
+    assert!(matches!(instantiate(deps.as_mut(), mock_env(), mock_info(ADMIN, &[]), bad.clone()).unwrap_err(), ContractError::InvalidConfig(_)));
+    // An empty allow-list would let grantees spend the vault on bank sends: refused.
+    let open = InstantiateMsg { per_human: Uint128::new(1), allowed_messages: Some(vec![]), ..bad.clone() };
+    assert!(matches!(instantiate(deps.as_mut(), mock_env(), mock_info(ADMIN, &[]), open).unwrap_err(), ContractError::InvalidConfig(_)));
+    let zero_kyc = InstantiateMsg { per_human: Uint128::new(1), min_kyc_level: Some(0), ..bad };
+    assert!(matches!(instantiate(deps.as_mut(), mock_env(), mock_info(ADMIN, &[]), zero_kyc).unwrap_err(), ContractError::InvalidConfig(_)));
 }
 
 #[test]
 fn masks_me_ids() {
     assert_eq!(mask_did("2612160000030"), "261216•••••30");
     assert_eq!(mask_did("1234"), "••••");
+}
+
+#[test]
+fn never_promises_more_than_it_holds() {
+    let (mut deps, ids) = setup(500_000); // room for 2 grants of 200,000, not 3
+    ids.borrow_mut().insert("erin".into(), Id { did: "2612190000063", active: true, level: "KYC_LEVEL_ONE", sub: "" });
+    ids.borrow_mut().insert("finn".into(), Id { did: "2612200000074", active: true, level: "KYC_LEVEL_ONE", sub: "" });
+    sponsor(&mut deps, ALICE, None).unwrap();
+    sponsor(&mut deps, "erin", None).unwrap();
+    // Balance is still 500,000 (grants are promises), but 400,000 is committed.
+    assert_eq!(sponsor(&mut deps, "finn", None).unwrap_err(), ContractError::VaultEmpty { denom: "umec".into() });
+    let s: Stats = from_json(query(deps.as_ref(), mock_env(), QueryMsg::Stats {}).unwrap()).unwrap();
+    assert_eq!(s.committed, Uint128::new(400_000));
+    // The admin cannot withdraw money promised to active grants...
+    let w = |a: u128| ExecuteMsg::Withdraw { amount: Uint128::new(a), to: None };
+    assert!(matches!(execute(deps.as_mut(), mock_env(), mock_info(ADMIN, &[]), w(100_001)).unwrap_err(), ContractError::Committed { .. }));
+    assert!(execute(deps.as_mut(), mock_env(), mock_info(ADMIN, &[]), w(100_000)).is_ok());
+}
+
+#[test]
+fn expired_grants_release_their_budget_but_never_reissue() {
+    let (mut deps, _) = setup(250_000);
+    sponsor(&mut deps, ALICE, None).unwrap();
+    let mut later = mock_env();
+    later.block.time = later.block.time.plus_seconds(3600);
+    let res = execute(deps.as_mut(), later.clone(), mock_info("stranger", &[]), ExecuteMsg::Prune { user: ALICE.into() }).unwrap();
+    assert!(res.messages.is_empty(), "expired: no revoke message needed");
+    let s: Stats = from_json(query(deps.as_ref(), later, QueryMsg::Stats {}).unwrap()).unwrap();
+    assert_eq!((s.committed, s.expired), (Uint128::zero(), 1));
+    assert_eq!(sponsor(&mut deps, ALICE, None).unwrap_err(), ContractError::AlreadySponsored);
+}
+
+#[test]
+fn strangers_cannot_spend_someone_elses_grant() {
+    let (mut deps, _) = setup(1_000_000);
+    let by = |who: &str, deps: &mut Deps| execute(deps.as_mut(), mock_env(), mock_info(who, &[]), ExecuteMsg::Sponsor { user: ALICE.into(), main: None });
+    assert_eq!(by("mallory", &mut deps).unwrap_err(), ContractError::NotRelayer);
+    // The user themselves may ask (if they can pay for the call), as may the admin or a relayer.
+    assert!(by(ALICE, &mut deps).is_ok());
+}
+
+#[test]
+fn a_broken_lookup_is_never_read_as_no_me_id() {
+    let (mut deps, ids) = setup(1_000_000);
+    assert_eq!(sponsor(&mut deps, BROKEN, None).unwrap_err(), ContractError::MeIdUnavailable);
+    assert_eq!(check(&deps, BROKEN, None).code, "unavailable");
+    // A grant whose main account's lookup starts failing must not be prunable by anyone.
+    sponsor(&mut deps, ALICE_SUB, Some(ALICE)).unwrap();
+    let real = ids.borrow().get(ALICE).unwrap().clone();
+    ids.borrow_mut().insert(ALICE.into(), Id { did: "ERR", ..real });
+    let outage = execute(deps.as_mut(), mock_env(), mock_info("stranger", &[]), ExecuteMsg::Prune { user: ALICE_SUB.into() });
+    assert_eq!(outage.unwrap_err(), ContractError::MeIdUnavailable);
+    ids.borrow_mut().remove(ALICE);
+    let gone = execute(deps.as_mut(), mock_env(), mock_info("stranger", &[]), ExecuteMsg::Prune { user: ALICE_SUB.into() });
+    // Removed = the chain says "DID not found": that IS clear evidence, so prune proceeds.
+    assert!(gone.is_ok());
+}
+
+#[test]
+fn check_matches_sponsor_for_wallet_switching() {
+    let (mut deps, ids) = setup(1_000_000);
+    sponsor(&mut deps, ALICE, None).unwrap();
+    // Alice's wallet later appears as the main account of a different ME ID (re-registration).
+    ids.borrow_mut().insert(ALICE.into(), Id { did: "2699990000099", active: true, level: "KYC_LEVEL_ONE", sub: "" });
+    assert_eq!(check(&deps, ALICE, None).code, "not_linked");
+    assert!(matches!(sponsor(&mut deps, ALICE, None).unwrap_err(), ContractError::NotLinked { .. }));
+}
+
+#[test]
+fn not_found_is_recognised_only_from_the_did_module() {
+    use crate::meid::is_not_found;
+    assert!(is_not_found("codespace: did, code: 111")); // what wasmd hands the contract
+    assert!(is_not_found("rpc error: code = Unknown desc = codespace did code 111: DID not found"));
+    assert!(!is_not_found("codespace: sdk, code: 22")); // some other "not found" is not evidence
+    assert!(!is_not_found("codespace: did, code: 1110"));
+    assert!(!is_not_found("upstream timeout"));
 }

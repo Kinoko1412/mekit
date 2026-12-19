@@ -17,8 +17,10 @@ pub struct InstantiateMsg {
     pub grant_secs: Option<u64>,
     /// Defaults to contract calls only.
     pub allowed_messages: Option<Vec<String>>,
-    /// Defaults to 1 (basic verification).
+    /// Defaults to 1 (basic verification). Must be 1..=5.
     pub min_kyc_level: Option<u8>,
+    /// Who may call `Sponsor` besides the admin and the user themselves. Defaults to none.
+    pub relayers: Option<Vec<String>>,
 }
 
 #[cw_serde]
@@ -26,7 +28,8 @@ pub enum ExecuteMsg {
     /// Sponsor `user`. If `user` is the sub-account bound to an ME ID, set `main` to that ME ID's
     /// main account; the contract checks the binding on chain.
     Sponsor { user: String, main: Option<String> },
-    /// Anyone: revoke a grant whose ME ID is no longer active or no longer linked to the grantee.
+    /// Anyone: close a grant that has expired (releases its budget), or revoke one whose ME ID is
+    /// no longer active or no longer linked to the grantee.
     Prune { user: String },
     /// Admin: revoke a grant.
     Revoke { user: String },
@@ -43,6 +46,7 @@ pub enum ExecuteMsg {
         allowed_messages: Option<Vec<String>>,
         min_kyc_level: Option<u8>,
         paused: Option<bool>,
+        relayers: Option<Vec<String>>,
     },
 }
 
@@ -63,7 +67,8 @@ pub enum QueryMsg {
 #[cw_serde]
 pub struct CheckResponse {
     pub eligible: bool,
-    /// Machine-readable: ok | paused | no_me_id | not_linked | inactive | kyc_too_low | already_sponsored | vault_empty
+    /// Machine-readable: ok | paused | no_me_id | not_linked | inactive | kyc_too_low | already_sponsored |
+    /// revoked | vault_empty | unavailable
     pub code: String,
     pub reason: String,
     /// Masked, e.g. "261216•••••30".
