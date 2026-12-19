@@ -63,7 +63,7 @@
   <div style="position:absolute;right:150px;top:240px;display:flex;gap:40px;align-items:center">
     <div class="phone"><div class="screen"><div class="bal">0 MEC<small>new wallet</small></div><div class="claim">Guestbook · sign your first message</div><div class="btn on">Sign · fee paid by app ✓</div></div></div>
   </div>
-  <div class="foot"><span>A CosmWasm vault + SDK + relayer, live on ME testnet</span><span>github.com/…/mekit</span></div>
+  <div class="foot"><span>A CosmWasm vault + SDK + relayer, live on ME testnet</span><span>for ME Network app developers</span></div>
 </section>
 
 <!-- 2 problem -->
@@ -74,7 +74,7 @@
     <div class="phone" style="flex:0 0 auto"><div class="screen"><div class="bal">0 MEC<small>fresh wallet</small></div><div class="claim">Every action needs a fee.<br>The user has none.</div><div class="btn off">Sign · insufficient fees</div></div></div>
     <div style="flex:1">
       <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:0">
-        <div class="card"><h3>Getting MEC first</h3><p>Testnet faucet: email, a code, a slider puzzle, then wait. Real users bounce here.</p></div>
+        <div class="card"><h3>Getting MEC first</h3><p>Mainnet: an exchange account and a transfer. Testnet: email, code, slider, wait. A detour before the first click.</p></div>
         <div class="card"><h3>Apps would pay</h3><p>A first transaction costs the app about 0.0001 MEC. The money isn't the problem.</p></div>
         <div class="card" style="grid-column:span 2;border-color:var(--coral)"><h3 style="color:#b23434">The real problem: bots</h3><p>Pay per wallet, and one script makes a thousand wallets and drains the budget. Per-wallet limits mean nothing when wallets are free.</p></div>
       </div>
@@ -157,7 +157,7 @@
   <div class="grid" style="grid-template-columns:repeat(4,1fr)">
     <div class="card"><div class="num" style="color:var(--mint)">14</div><p>contract tests with a mocked ME ID query; the grant is decoded field by field</p></div>
     <div class="card"><div class="num" style="color:var(--blue)">7</div><p>SDK tests, offline</p></div>
-    <div class="card"><div class="num" style="color:var(--amber)">6</div><p>confirmed issues from an independent adversarial review, fixed or mitigated in v3–v4</p></div>
+    <div class="card"><div class="num" style="color:var(--amber)">6</div><p>confirmed issues from an adversarial review of v2 by a separate reviewer, each fixed and pinned by a test (docs/REVIEW.md)</p></div>
     <div class="card"><div class="num" style="color:var(--coral)">1</div><p>bug the chain itself caught: wasmd hides error text from contracts. Our verify script failed, we fixed it, on record.</p></div>
   </div>
   <p class="lead">Rust 1.81 + wasm-opt for wasmvm 1.4; no floats; CI builds, tests and re-checks the chain on every push.</p>

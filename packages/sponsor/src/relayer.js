@@ -2,7 +2,7 @@
 //
 // Why it exists: a brand-new user has 0 MEC, so they cannot pay for the Sponsor call itself.
 // What it is NOT: a wallet. The deposit lives in the vault contract; this key only pays for Sponsor
-// calls (≈0.01 MEC each) and can itself run on a fee grant from the app's admin, so it may hold 0 MEC.
+// calls (10,000 umec = 0.0001 MEC each) and can itself run on a fee grant from the app's admin, so it may hold 0 MEC.
 // All the rules (ME ID active, KYC level, one grant per human) are enforced by the contract; a
 // compromised relayer can at worst sponsor people who are eligible anyway.
 //

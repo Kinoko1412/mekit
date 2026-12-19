@@ -2,7 +2,9 @@
 
 **Your users' first transactions, paid for by your app — once per verified human.**
 
-A new ME Network user who has just installed a wallet holds 0 MEC, so they cannot do anything in your app until they find MEC somewhere. Today that means a faucet behind an email code and a slider check, or asking a friend.
+*For ME Network app developers.* Judges: start with [JUDGES.md](JUDGES.md) (5-minute check) · demo video `video/MEkit-Sponsor-demo.mp4` · deck [`deck/MEkit-Sponsor-deck.pdf`](deck/MEkit-Sponsor-deck.pdf) · live page: `cd apps/site && node build.mjs && npx serve dist` (no wallet needed).
+
+A new ME Network user who has just installed a wallet holds 0 MEC, so they cannot do anything in your app until they get MEC somewhere: on mainnet that means an exchange account and a transfer, on testnet a faucet behind an email code and a slider check. Many will not come back after that detour.
 
 Paying those first fees for them is cheap. What is hard is doing it without bots creating a thousand wallets and draining your budget. ME Network already knows which wallets belong to a verified human (ME ID), so MEkit Sponsor uses that:
 
@@ -11,6 +13,8 @@ new wallet (0 MEC) ──► Sponsor Vault contract ──► checks ME ID on ch
                                                                               │
 user's first contract calls, fee_granter = vault ◄────────────────────────────┘   user pays 0
 ```
+
+Terms: a **fee grant** is Cosmos' built-in way for one account to pay another account's fees (`x/feegrant`); the user's wallet just names the payer in `fee.granter`. The **relayer** is a ~100-line service the app runs that asks the vault for a grant on a user's behalf (it pays only the 0.0001 MEC call fee, never the deposit). The one prerequisite for a user is an ME ID, which ME Network issues (on testnet our demo wallet got one while holding 0 spendable MEC).
 
 - **One grant per human, not per wallet.** The vault keys grants by ME ID. A second wallet of the same person, including the one sub-account ME allows per ME ID, is refused.
 - **The rules live in the contract.** ME ID status, KYC level, per-person budget, expiry and which messages may be paid for are all enforced on chain. The vault never promises more than it holds: it counts every active grant before issuing a new one. No server holds the deposit, and only the app's approved relayer (or the user themselves) can request a grant.
@@ -40,6 +44,8 @@ node scripts/deploy.mjs ../../contracts/sponsor-vault/artifacts/sponsor_vault.wa
 ```
 
 Instantiate options: `app_name`, `per_human` (umec), `grant_secs` (default 7 days), `allowed_messages` (default: contract calls only; cannot be empty), `min_kyc_level` (1–5, default 1), `relayers` (addresses allowed to request grants besides the admin and the user).
+
+**Install the SDK** (not on npm yet): `npm install ./path/to/mekit/packages/sponsor`, or from git with `npm install "github:<owner>/mekit#path:packages/sponsor"` once the repo is public.
 
 **2. Run the relayer** (pays the 10,000 umec = 0.0001 MEC minimum fee per `Sponsor` call; it never touches the deposit):
 

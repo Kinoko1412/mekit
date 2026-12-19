@@ -39,6 +39,11 @@
           "true"
         ],
         [
+          "wasm",
+          "kyc_level",
+          "2"
+        ],
+        [
           "set_feegrant",
           "granter",
           "me1v2hdd6c656tvqsc3rhvdkvma0q970pgucqdez8lecsjc2jlu5gfsr5hqlq"
@@ -130,14 +135,14 @@
     },
     {
       "id": "v3-refuse-no-me-id",
-      "title": "v3 fails closed: an ME ID lookup it could not interpret was refused, not let through",
+      "title": "v3: a wallet with no ME ID was refused as \"lookup failed\" (misread, but refused: fails closed); found by verify.mjs, fixed in v4",
       "tx": "A6C5E43341A752E643B64054679DBAA68F3D7AC8AB8E12CB54416856994397B9",
       "expect": "refused",
       "log": "ME ID lookup failed"
     },
     {
       "id": "v3-refuse-not-linked",
-      "title": "Refused on chain: wallet claims an ME ID it is not linked to",
+      "title": "v3: refused on chain, wallet claims an ME ID it is not linked to",
       "tx": "474A70A42ACD27B9729C22ECACC10FB49CD941A8FD0525C510A073BB583611DD",
       "expect": "refused",
       "log": "not linked"
@@ -217,10 +222,23 @@
     },
     {
       "id": "v4-first-tx",
-      "title": "New user (0 MEC) signs the guestbook; fee paid by the vault through the grant",
+      "title": "New user (0 spendable MEC) signs the guestbook; the vault pays the fee, the user pays nothing",
       "tx": "72E3C4859B7DBF5535E37A6C15DF729CDD2AEA6922F583EC5F25F28DA714FA57",
       "expect": "success",
-      "feeGranter": "me168vnjxxpa0q4e2fqfxwj6rlah7jrrpmrwmgsjp99rljurr9w3dvqu0r5mr"
+      "feeGranter": "me168vnjxxpa0q4e2fqfxwj6rlah7jrrpmrwmgsjp99rljurr9w3dvqu0r5mr",
+      "events": [
+        [
+          "use_feegrant",
+          "granter",
+          "me168vnjxxpa0q4e2fqfxwj6rlah7jrrpmrwmgsjp99rljurr9w3dvqu0r5mr"
+        ],
+        [
+          "coin_spent",
+          "spender",
+          "me168vnjxxpa0q4e2fqfxwj6rlah7jrrpmrwmgsjp99rljurr9w3dvqu0r5mr"
+        ]
+      ],
+      "notSpentBy": "me1e20f9ssru0jqfkyjpv2qhfzqkmadds8wd7ddeg"
     },
     {
       "id": "v4-refuse-again",

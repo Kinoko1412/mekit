@@ -4,13 +4,13 @@
 
 ## 1. See it live (no wallet, 1 minute)
 
-Open the demo page (`apps/site`, see README for the hosted link) and:
+Open the demo page (`cd apps/site && node build.mjs && npx serve dist`; it reads the live chain, no wallet needed) and:
 
 - watch the **live vault panel**: balance, people sponsored, budget per person, all read from the chain every few seconds;
 - press **"Try a verified ME ID"**: the contract's own `check` query answers *eligible*, with the masked ME ID and KYC level;
 - press **"Already sponsored (our demo user)"**: the wallet that made the demo's first sponsored transaction is refused a second grant;
 - press **"Wallet with no ME ID"**: it answers *no ME ID*, in plain words, with what the app should tell the user;
-- scroll to **Guestbook**: the first sponsored signature, from a wallet that has never held MEC.
+- scroll to **Guestbook**: the first sponsored signature, from a wallet with 0 spendable MEC (its only MEC is 1 MEC staked when its testnet ME ID was issued, which cannot pay fees); the chain records the fee as spent from the vault.
 
 ## 2. Re-check every on-chain claim (1 minute)
 
@@ -25,9 +25,9 @@ What the record shows:
 | Claim | Where to look |
 |---|---|
 | A CosmWasm contract on ME can issue and revoke native fee grants itself | `v1-sponsor` (`set_feegrant`, granter = contract), `v1-revoke` (`revoke_feegrant`) |
-| The ME ID check runs inside the contract, sub-accounts included | `v1-sponsor` event `via_sub_account=true`, KYC level 2 |
+| The ME ID check runs inside the contract, sub-accounts included | `v1-sponsor` events `via_sub_account=true`, `kyc_level=2` (both checked by verify.mjs; v1 shares this lookup code with v4, and v4's sponsor path is proven by `v4-sponsor`) |
 | Wallets without a verified human are refused on chain | `v4-refuse-no-me-id`, `v4-refuse-not-linked` |
-| It fails closed: an unreadable ME ID lookup is refused, not let through | `v3-refuse-no-me-id` (found by our own verify script, fixed in v4) |
+| It fails closed: a lookup it can't interpret is refused, not let through | `v3-refuse-no-me-id`: honestly, v3 *misread* "no ME ID" as "lookup failed"; it still refused. Our verify script caught the wrong reason; v4 fixed it (`v4-refuse-no-me-id`). See [docs/REVIEW.md](docs/REVIEW.md) |
 | A brand-new user's first transaction is paid by the vault | `v4-first-tx`: fee granter = vault, user balance stays 0 |
 | The same human cannot claim twice | `v4-refuse-again`: same human, second request, refused on chain |
 

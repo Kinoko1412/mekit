@@ -19,6 +19,7 @@ for (const row of ev.rows) {
     for (const [type, key, value] of [...(row.events || []), ...(row.event ? [row.event] : [])]) {
       if (!events.some((e) => e.type === type && e.attributes.some((a) => a.key === key && a.value === value))) problems.push(`no event ${type}.${key}=${value}`)
     }
+    if (row.notSpentBy && events.some((e) => e.type === 'coin_spent' && e.attributes.some((a) => a.key === 'spender' && a.value === row.notSpentBy))) problems.push(`${row.notSpentBy} paid something`)
     if (row.feeGranter && t.tx.auth_info.fee.granter !== row.feeGranter) problems.push(`fee granter is ${t.tx.auth_info.fee.granter || 'none'}`)
   }
   if (problems.length) bad++
