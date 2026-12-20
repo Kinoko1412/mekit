@@ -7,7 +7,7 @@ minify = true
 
 [vars]
 # Sponsor Vault contract address (me1...). Set before deploying.
-VAULT = "TBD"
+VAULT = "me1kme5lzadka7esf3x6td3p3hqr6dh45efl534h7je6g9d3thslens2cxm30"
 # The admin account whose fee grant pays the relayer's own gas (the relayer holds 0 MEC).
 FEE_GRANTER = "me1fvfc87m36zlhgj9ajgm27mczzdtzzlczd98l5x"
 # Comma-separated CORS allowlist. xn--hp1a.tw is the punycode of the IDN domain (verified with url.domainToASCII).

@@ -1,0 +1,31 @@
+{
+  "chainId": "mechain_400-1",
+  "admin": "me1fvfc87m36zlhgj9ajgm27mczzdtzzlczd98l5x",
+  "txs": {
+    "uploadVault": "EEC322BF782AF5F29611B958442F5DD770654F766C4B09E8FA5107FFB3E772F6",
+    "uploadRegistry": "01B3B2F78421C71877F1AC961D4198CE5E055BCD82BB37F6523F9DA2B26E61FC",
+    "instantiateRegistry": "4C3E5CE6B64B05DBE79147DFA09EEE01D274AA02E5E0713775AA2F9B17994504",
+    "relayerGrant": "DB69F895CC55E13984430C28AFB95D710FFD77ED4BF1BE87CD02578DFDFA2E7D",
+    "openVaultC": "C6C1F33B4B00C8FAE63CBC349FE96BA5DAC8E25C9EE01519B12311B9DEBE9D47",
+    "sponsorC": "A1379C04B725DA2E45F1CB654E8476CE301A337CAD1F42DD79B57A0D588754F5"
+  },
+  "codeVault": 224,
+  "codeRegistry": 225,
+  "registry": "me1wwtnj3383z8ea8yjjfrjenmakuklew9xyfg0d2yv485u0a8d720qxgqrzg",
+  "vaultA": "me1kme5lzadka7esf3x6td3p3hqr6dh45efl534h7je6g9d3thslens2cxm30",
+  "relayer": "me1emdjz77n583dakvhe955f3un4gszpkhj5tcxcy",
+  "vaultB": "me1tfsuph62pxqr2q8pl8snh5hyfm8nqp0qcsltwzx6r4fewa43wdaqnlherk",
+  "sponsorsFor": [
+    "me1kme5lzadka7esf3x6td3p3hqr6dh45efl534h7je6g9d3thslens2cxm30",
+    "me1tfsuph62pxqr2q8pl8snh5hyfm8nqp0qcsltwzx6r4fewa43wdaqnlherk"
+  ],
+  "thirdRefused": "Broadcasting transaction failed with code 2 (codespace: feegrant). Log: me1luqzw53l2rarrfjzqy9ufmdm5f5wzdzk4zwe62zgymf45h5p7xfsf75qmn not allowed to pay fees from me1e20f9ssru0jqfkyjpv2qhfzqkmadds8wd7ddeg: period limit: fee limit exceeded",
+  "vaultC": "me1luqzw53l2rarrfjzqy9ufmdm5f5wzdzk4zwe62zgymf45h5p7xfsf75qmn",
+  "periodAfterTwo": [
+    {
+      "denom": "umec",
+      "amount": "5000"
+    }
+  ],
+  "firstCapRunNote": "vault B run: fees were drawn from the periodic allowance but both guestbook txs ran out of gas at a fixed 200k; superseded by vault C with simulated gas"
+}

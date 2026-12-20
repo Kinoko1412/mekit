@@ -9,6 +9,8 @@ import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
 import { DirectSecp256k1HdWallet } from '@cosmjs/proto-signing'
 import { SigningCosmWasmClient } from '@cosmjs/cosmwasm-stargate'
 import { GasPrice } from '@cosmjs/stargate'
+import { BasicAllowance, AllowedMsgAllowance } from 'cosmjs-types/cosmos/feegrant/v1beta1/feegrant.js'
+import { MsgGrantAllowance } from 'cosmjs-types/cosmos/feegrant/v1beta1/tx.js'
 import { TESTNET, explorerTx, execMsg, minFee, autoFee, sponsoredClient, sponsoredFee, findMainAccount, getAllowance } from '../src/index.js'
 
 const [vaultWasm, regWasm] = process.argv.slice(2)
@@ -16,6 +18,7 @@ const dep = JSON.parse(fs.readFileSync(new URL('../deployment.testnet.json', imp
 const load = async (f) => DirectSecp256k1HdWallet.fromMnemonic(JSON.parse(fs.readFileSync(path.join(os.homedir(), '.mekit', f), 'utf8')).mnemonic, { prefix: 'me' })
 const adminW = await load('testnet-granter.json'), userW = await load('testnet-demo-user.json')
 const [{ address: admin }] = await adminW.getAccounts(), [{ address: user }] = await userW.getAccounts()
+const relayerAddr = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.mekit', 'testnet-relayer.json'), 'utf8')).address
 const c = await SigningCosmWasmClient.connectWithSigner(TESTNET.rpc, adminW, { gasPrice: GasPrice.fromString(TESTNET.gasPrice) })
 const log = (...a) => console.log(...a)
 const out = { txs: {} }, ev = []
@@ -26,9 +29,13 @@ const fee15 = async (msgs, memo) => { const g = await c.simulate(admin, msgs, me
 let codeVault = Number(process.env.CODE_VAULT || 0), codeReg = Number(process.env.CODE_REGISTRY || 0)
 if (!codeVault) { const u = await c.upload(admin, fs.readFileSync(vaultWasm), 'auto', 'mekit sponsor-vault v5 upload'); codeVault = u.codeId; out.txs.uploadVault = u.transactionHash; log('vault code', codeVault, 'sha256', sha(vaultWasm), explorerTx(u.transactionHash)); ev.push({ id: 'v5-upload-vault', title: `Upload Sponsor Vault v5 with per-period cap (code ${codeVault})`, tx: u.transactionHash, expect: 'success', event: ['store_code', 'code_id', String(codeVault)] }) }
 if (!codeReg) { const u = await c.upload(admin, fs.readFileSync(regWasm), 'auto', 'mekit sponsor-registry upload'); codeReg = u.codeId; out.txs.uploadRegistry = u.transactionHash; log('registry code', codeReg, 'sha256', sha(regWasm), explorerTx(u.transactionHash)); ev.push({ id: 'v5-upload-registry', title: `Upload Sponsor Registry (code ${codeReg})`, tx: u.transactionHash, expect: 'success', event: ['store_code', 'code_id', String(codeReg)] }) }
+if (process.env.CODE_VAULT && process.env.UPLOAD_VAULT_TX) ev.push({ id: 'v5-upload-vault', title: `Upload Sponsor Vault v5 with per-period cap (code ${codeVault})`, tx: process.env.UPLOAD_VAULT_TX, expect: 'success', event: ['store_code', 'code_id', String(codeVault)] })
+if (process.env.CODE_REGISTRY && process.env.UPLOAD_REG_TX) ev.push({ id: 'v5-upload-registry', title: `Upload Sponsor Registry (code ${codeReg})`, tx: process.env.UPLOAD_REG_TX, expect: 'success', event: ['store_code', 'code_id', String(codeReg)] })
+out.txs.uploadVault ||= process.env.UPLOAD_VAULT_TX; out.txs.uploadRegistry ||= process.env.UPLOAD_REG_TX
 let registry = process.env.REGISTRY
+if (registry && process.env.REGISTRY_TX) { ev.push({ id: 'v5-registry', title: 'Open the Sponsor Registry', tx: process.env.REGISTRY_TX, expect: 'success' }); out.txs.instantiateRegistry = process.env.REGISTRY_TX }
 if (!registry) {
-  const r = await c.instantiate(admin, codeReg, { vault_code_id: codeVault }, 'mekit-sponsor-registry', 'auto', { admin, memo: 'mekit sponsor-registry' })
+  const r = await c.instantiate(admin, codeReg, { vault_code_id: codeVault }, 'mekit-sponsor-registry', minFee(500000), { admin, memo: 'mekit sponsor-registry' })
   registry = r.contractAddress; out.txs.instantiateRegistry = r.transactionHash; log('registry', registry, explorerTx(r.transactionHash))
   ev.push({ id: 'v5-registry', title: 'Open the Sponsor Registry', tx: r.transactionHash, expect: 'success' })
 }
@@ -45,8 +52,17 @@ const open = async (id, title, vault, mec) => {
   return addr
 }
 const base = { per_human: '200000', grant_secs: 7 * 24 * 3600, relayers: [admin] }
-out.vaultA = await open('v5-open-vault-a', 'App A opens its own vault through the registry (one tx, 1 MEC deposit)', { app_name: 'MEkit demo app A', ...base }, 1)
-out.vaultB = await open('v5-open-vault-b', 'App B opens a vault with a daily cap: at most 0.00025 MEC of fees per day per human', { app_name: 'MEkit demo app B (daily cap)', ...base, period: { secs: 86400, limit: '25000' } }, 0.5)
+out.vaultA = await open('v5-open-vault-a', 'App A opens its own vault through the registry (one tx, 0.03 MEC deposit); the web relayer is on its list', { app_name: 'MEkit demo app A', ...base, relayers: [admin, relayerAddr] }, 0.03)
+// the web relayer holds 0 MEC: the admin pays its Sponsor calls through a fee grant limited to contract calls
+if (!process.env.SKIP_RELAYER_GRANT) {
+  const inner = { typeUrl: '/cosmos.feegrant.v1beta1.BasicAllowance', value: BasicAllowance.encode(BasicAllowance.fromPartial({ spendLimit: [{ denom: 'umec', amount: '5000000' }] })).finish() }
+  const allowance = { typeUrl: '/cosmos.feegrant.v1beta1.AllowedMsgAllowance', value: AllowedMsgAllowance.encode(AllowedMsgAllowance.fromPartial({ allowance: inner, allowedMessages: ['/cosmwasm.wasm.v1.MsgExecuteContract'] })).finish() }
+  const gm = { typeUrl: '/cosmos.feegrant.v1beta1.MsgGrantAllowance', value: MsgGrantAllowance.fromPartial({ granter: admin, grantee: relayerAddr, allowance }) }
+  const g = await c.signAndBroadcast(admin, [gm], minFee(300000), 'mekit relayer fee grant')
+  log('relayer grant', g.code, explorerTx(g.transactionHash)); out.relayer = relayerAddr; out.txs.relayerGrant = g.transactionHash
+  ev.push({ id: 'v5-relayer-grant', title: 'The web relayer key holds 0 MEC; its Sponsor calls are paid by an admin fee grant (contract calls only)', tx: g.transactionHash, expect: 'success' })
+}
+out.vaultB = await open('v5-open-vault-b', 'App B opens a vault with a daily cap: at most 0.00025 MEC of fees per day per human', { app_name: 'MEkit demo app B (daily cap)', ...base, period: { secs: 86400, limit: '25000' } }, 0.01)
 
 // 3. discovery
 const main = await findMainAccount(user).catch(() => null)

@@ -23,7 +23,7 @@ Terms: a **fee grant** is Cosmos' built-in way for one account to pay another ac
 - **Optional per-period cap.** `period: { secs, limit }` wraps the grant in the native `PeriodicAllowance`, so a script or a stolen key can spend at most `limit` per period instead of the whole per-person budget at once. The chain enforces it, not the app.
 - **Any app, one transaction.** The Sponsor Registry contract opens a vault for any app in one `CreateVault` call (the caller owns it) and answers "which vaults would sponsor this wallet?" with one query.
 
-> Status: working on ME testnet (`mechain_400-1`). See [JUDGES.md](JUDGES.md) for a 5-minute check and [docs/VERIFIED.md](docs/VERIFIED.md) for every on-chain transaction. The Sponsor Registry and the per-period cap are unit-tested; their testnet run is pending (registry `{{REGISTRY}}`).
+> Status: working on ME testnet (`mechain_400-1`). See [JUDGES.md](JUDGES.md) for a 5-minute check and [docs/VERIFIED.md](docs/VERIFIED.md) for every on-chain transaction. The Sponsor Registry (`me1wwtnj3383z8ea8yjjfrjenmakuklew9xyfg0d2yv485u0a8d720qxgqrzg`) and the per-period cap are unit-tested and ran on testnet: three apps opened their own vaults, and a capped vault paid for two transactions and the chain refused the third the same day.
 
 ## What's in the repo
 
@@ -81,7 +81,7 @@ await app.execute(myContract, { mint: {} })
 
 ## Open your own vault (Registry)
 
-Instead of uploading and instantiating the vault yourself, call the Sponsor Registry (`{{REGISTRY}}` on testnet, vault code `{{CODE_VAULT}}`). One `CreateVault` transaction instantiates a vault from the registry's vault code; the caller becomes both the vault's admin and its wasm admin (the only one who can migrate it), and the MEC attached becomes its first deposit.
+Instead of uploading and instantiating the vault yourself, call the Sponsor Registry (`me1wwtnj3383z8ea8yjjfrjenmakuklew9xyfg0d2yv485u0a8d720qxgqrzg` on testnet, vault code `224`). One `CreateVault` transaction instantiates a vault from the registry's vault code; the caller becomes both the vault's admin and its wasm admin (the only one who can migrate it), and the MEC attached becomes its first deposit.
 
 Why one vault per app, not one shared vault: `x/feegrant` allows only one allowance per (granter, grantee) pair. If apps shared a vault, the grant one app gave a user would block every other app from sponsoring that user.
 
