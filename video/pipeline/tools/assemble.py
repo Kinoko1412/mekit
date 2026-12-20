@@ -74,7 +74,7 @@ for i in range(1, len(seg)):   # transition whoosh, peaks mid-transition
     n = int(.7 * SR); tt = np.arange(n) / SR; w = bp(noise(n), 300, 4000) * np.sin(np.pi * tt / .7) ** 3 * .22
     pan = np.linspace(-1, 1, n) if 'left' in TRANS[i - 1] else np.zeros(n)
     place(fx, np.stack([w * (1 - np.clip(pan, 0, 1)), w * (1 + np.clip(pan, -1, 0))], 1), seg[i]['start'] - .05)
-subprocess.run(['python', '-X', 'utf8', f'{VID}/tools/music.py', str(TOTAL + .5), f'{VID}/out/music.wav'], check=True)
+subprocess.run(['python', '-X', 'utf8', str(HERE / 'tools' / 'music.py'), str(TOTAL + .5), f'{VID}/out/music.wav'], check=True)
 music = load(f'{VID}/out/music.wav')[:N]; music = np.pad(music, ((0, N - len(music)), (0, 0)))
 # duck music under the voice: smoothed voice envelope -> gain 1.0 .. 0.35
 e = np.abs(voice).max(1); k = int(.25 * SR); c = np.concatenate([[0], np.cumsum(e)]); i = np.arange(len(e)); e = (c[np.minimum(i + k // 2, len(e))] - c[np.maximum(i - k // 2, 0)]) / k

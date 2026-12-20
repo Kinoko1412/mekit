@@ -10,6 +10,11 @@ for s in $RENDER; do
   ffmpeg -y -v error -framerate 30 -i work/fr/$s/f%05d.jpg -c:v libx264 -crf 16 -pix_fmt yuv420p work/out/v_$s.mp4
 done
 if [ ! -f work/site4.mp4 ] || [ -n "$RECORD" ]; then
+  # record_site.cjs loads http://127.0.0.1:8771/ : build the site and serve it unless something already listens there
+  if ! node -e "require('http').get('http://127.0.0.1:8771/',r=>process.exit(0)).on('error',()=>process.exit(1))"; then
+    ( cd ../../packages/me-kit && { [ -d node_modules ] || npm ci --silent; } && npm run --silent build ) && node ../../apps/site/build.mjs
+    node tools/serve.cjs ../../apps/site/dist 8771 & SERVE_PID=$!; trap 'kill $SERVE_PID 2>/dev/null' EXIT; sleep 1
+  fi
   node record_site.cjs work/site_rec a && python -X utf8 tools/frames2mp4.py work/site_rec work/site4.mp4
   node record_site.cjs work/site_rec_b b && python -X utf8 tools/frames2mp4.py work/site_rec_b work/site4b.mp4
 fi

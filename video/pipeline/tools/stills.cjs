@@ -1,6 +1,6 @@
 // node tools/stills.cjs <scene> <t1,t2,...> <out.png>  : quick look at chosen times, tiled 3 wide
 const { chromium } = require('playwright-core'); const fs = require('fs'); const path = require('path')
-const path = require('path'); const STAGE = 'file:///' + path.resolve(__dirname, '..', '..', 'stage.html').replace(/\\/g, '/')
+const STAGE = 'file:///' + path.resolve(__dirname, '..', '..', 'stage.html').replace(/\\/g, '/')
 ;(async () => {
   const [scene, ts, out] = process.argv.slice(2); const b = await chromium.launch({ channel: 'chrome' })
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 } }); const errs = []; p.on('pageerror', (e) => errs.push(e.message))

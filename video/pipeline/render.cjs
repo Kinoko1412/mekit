@@ -1,6 +1,6 @@
 // node render.cjs <scene> <outDir> [fps] [stillsOnly]
 const { chromium } = require('playwright-core'); const fs = require('fs'); const path = require('path')
-const path = require('path'); const STAGE = 'file:///' + path.resolve(__dirname, '..', 'stage.html').replace(/\\/g, '/')
+const STAGE = 'file:///' + path.resolve(__dirname, '..', 'stage.html').replace(/\\/g, '/')
 ;(async () => {
   const [scene, outDir, fps = '30', stills] = process.argv.slice(2)
   fs.mkdirSync(outDir, { recursive: true })
