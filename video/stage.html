@@ -202,7 +202,7 @@ SCENES[8] = { dur: 7, build() {
   root.innerHTML = `<div class="bg-dark"></div>
   <div class="abs" id="e" style="left:140px;top:330px"><div style="font-size:30px;font-weight:700;letter-spacing:.14em;color:var(--mint)">MEKIT SPONSOR</div>
   <div class="cap" style="font-size:104px;margin-top:20px">One verified human.<br>One first step, paid.</div>
-  <div class="sub" style="font-family:Consolas;color:#7fd8b4;margin-top:40px;font-size:30px;line-height:1.7">live vault on ME testnet · me168vnjxxpa0q4e2fqfxwj6rlah7jrrpmrwmgsjp99rljurr9w3dvqu0r5mr<br>re-check every claim: node evidence/verify.mjs · repo: mekit</div></div>`
+  <div class="sub" style="font-family:Consolas;color:#7fd8b4;margin-top:40px;font-size:30px;line-height:1.7">live vault on ME testnet · me168vnjxxpa0q4e2fqfxwj6rlah7jrrpmrwmgsjp99rljurr9w3dvqu0r5mr<br>github.com/Kinoko1412/mekit<br>re-check every claim: node evidence/verify.mjs</div></div>`
 }, render(t) { const f = fade(t, .2, .8); byId('e').style.opacity = f; byId('e').style.transform = `translateY(${lerp(30, 0, f)}px)` }}
 
 // 0. Hook: the real run in three lines, then the name.

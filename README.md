@@ -2,7 +2,7 @@
 
 **Your users' first transactions, paid for by your app — once per verified human.**
 
-*For ME Network app developers.* Judges: start with [JUDGES.md](JUDGES.md) (5-minute check) · demo video `video/MEkit-Sponsor-demo.mp4` · deck [`deck/MEkit-Sponsor-deck.pdf`](deck/MEkit-Sponsor-deck.pdf) · live page: `cd apps/site && node build.mjs && npx serve dist` (no wallet needed).
+*For ME Network app developers.* Repo: https://github.com/Kinoko1412/mekit · Judges: start with [JUDGES.md](JUDGES.md) (5-minute check) · demo video `video/MEkit-Sponsor-demo.mp4` · deck [`deck/MEkit-Sponsor-deck.pdf`](deck/MEkit-Sponsor-deck.pdf) · live page: `cd apps/site && node build.mjs && npx serve dist` (no wallet needed).
 
 A new ME Network user who has just installed a wallet holds 0 MEC, so they cannot do anything in your app until they get MEC somewhere: on mainnet that means an exchange account and a transfer, on testnet a faucet behind an email code and a slider check. Many will not come back after that detour.
 
@@ -45,7 +45,7 @@ node scripts/deploy.mjs ../../contracts/sponsor-vault/artifacts/sponsor_vault.wa
 
 Instantiate options: `app_name`, `per_human` (umec), `grant_secs` (default 7 days), `allowed_messages` (default: contract calls only; cannot be empty), `min_kyc_level` (1–5, default 1), `relayers` (addresses allowed to request grants besides the admin and the user).
 
-**Install the SDK** (not on npm yet): `npm install ./path/to/mekit/packages/sponsor`, or from git with `npm install "github:<owner>/mekit#path:packages/sponsor"` once the repo is public.
+**Install the SDK** (not on npm yet): `npm install ./path/to/mekit/packages/sponsor`, or from git with `npm install "github:Kinoko1412/mekit#path:packages/sponsor"`.
 
 **2. Run the relayer** (pays the 10,000 umec = 0.0001 MEC minimum fee per `Sponsor` call; it never touches the deposit):
 

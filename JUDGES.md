@@ -1,5 +1,7 @@
 # For judges: check this project in 5 minutes
 
+Repo: https://github.com/Kinoko1412/mekit
+
 **One sentence:** an app deposits MEC into a contract; the contract checks a new user's ME ID on chain and gives them a native fee grant, **one per verified human**, so their first transactions cost them nothing and bots can't farm the budget.
 
 ## 1. See it live (no wallet, 1 minute)
