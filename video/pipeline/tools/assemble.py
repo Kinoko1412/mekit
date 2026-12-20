@@ -2,8 +2,9 @@
 import json, os, subprocess, wave, numpy as np
 from scipy.signal import lfilter, butter
 import pathlib; HERE = pathlib.Path(__file__).resolve().parent.parent; VID = os.environ.get('VID', str(HERE / 'work')).replace('\\', '/'); V = str(HERE.parent).replace('\\', '/'); SR = 48000
-ORDER = ['0', '1', '2', '3', '5', '4', '4b', '6', '6b', '7', '8b', '8']
-TRANS = ['slideleft', 'smoothleft', 'circleopen', 'smoothleft', 'fade', 'smoothup', 'smoothleft', 'smoothup', 'smoothleft', 'smoothup', 'fade']
+ORDER = ['0', '1', '2', '3', '5', '4', '4b', '4c', '6', 'R', 'C', '6b', '7', '8b', '8']
+TRANS = ['slideleft', 'smoothleft', 'circleopen', 'smoothleft', 'fade', 'smoothup', 'smoothleft', 'smoothleft', 'smoothup', 'smoothleft', 'fade', 'smoothleft', 'smoothup', 'fade']   # into each of ORDER[1:]; 4c smoothleft, R smoothup, C -> 6b fade
+assert len(TRANS) == len(ORDER) - 1
 WHOOSH = {'1', '5', '6b', '8'}   # act breaks only; other cuts ride on the music
 X = 0.6
 def dur(p): return float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', p], capture_output=True, text=True).stdout)
@@ -11,7 +12,7 @@ seg = []
 for s in ORDER:
     vd, ad = dur(f'{VID}/out/v_{s}.mp4'), dur(f'{V}/voice/{s}.mp3')
     vdel = .3 if s == '0' else .45
-    if s == '4': D = vd; ss = 0          # keep the head: the vault numbers count up there
+    if s in ('4', '4c'): D = vd; ss = 0  # keep the head: live numbers count up (4), the whole claim + registry tour (4c)
     elif s == '4b': D = min(vd, ad + vdel + 1.2); ss = max(0, vd - D)
     else: D = max(vd, ad + vdel + .55); ss = 0
     seg.append(dict(s=s, vd=vd, ad=ad, D=round(D, 3), ss=round(ss, 3), vdel=vdel))
