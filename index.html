@@ -6,7 +6,7 @@
   <title>MEkit Sponsor — the first transaction is on us, once per human</title>
   <meta name="description" content="Gas sponsorship for ME Network apps: one fee grant per verified human (ME ID), enforced by a CosmWasm contract. Live on ME testnet." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%2316a34a'/><circle cx='16' cy='16' r='7' fill='none' stroke='white' stroke-width='3'/><path d='M16 12v8' stroke='white' stroke-width='3' stroke-linecap='round'/></svg>" />
-  <link rel="stylesheet" href="./site.css?v=9b6f61e2" />
+  <link rel="stylesheet" href="./site.css?v=8526e772" />
 </head>
 <body>
   <a class="skip" href="#check">Skip to the wallet checker</a>
@@ -19,7 +19,7 @@
       <a class="logo" href="#top"><span class="mark" aria-hidden="true">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 8.5v7"/></svg></span>MEkit <b>Sponsor</b></a>
       <div class="nav-links">
-        <a href="#live">Live vault</a><a href="#check">Check a wallet</a><a href="#how">How it works</a><a href="#integrate">Integrate</a><a href="#evidence">Evidence</a><a href="#faq">FAQ</a>
+        <a href="#live">Live vault</a><a href="#check">Check a wallet</a><a href="#claim">Claim gas</a><a href="#registry">Registry</a><a href="#how">How it works</a><a href="#integrate">Integrate</a><a href="#evidence">Evidence</a><a href="#faq">FAQ</a>
       </div>
       <span class="chip-live" id="heroBlock"><span class="dot"></span><span>ME testnet</span><b id="heroHeight">connecting…</b></span>
     </nav>
@@ -143,6 +143,78 @@
           <div class="ghost-card"><span></span><span></span><span></span></div>
           <p class="muted">Results appear here: a plain-language verdict, the masked ME ID, and what the app would do next.</p>
         </div>
+      </div>
+    </section>
+
+    <!-- ============ CLAIM ============ -->
+    <section class="band" id="claim">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <p class="eyebrow">Live on ME testnet · a real fee grant</p>
+            <h2>Claim your gas</h2>
+            <p class="muted">Verified humans get one fee grant from vault A. The contract checks your ME ID; if you qualify, one click asks it to grant you gas.</p>
+          </div>
+        </div>
+
+        <div class="claim-grid">
+          <div class="claim-main">
+            <div class="wallet-row" id="claimWallet" hidden>
+              <button class="btn big ghost" type="button" id="claimConnect"><span class="wal-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 9.5h18"/></svg></span>Connect Meta Earth Wallet</button>
+              <span class="muted small" id="claimWalletNote" role="status"></span>
+            </div>
+            <form id="claimForm" class="checker claim-form" autocomplete="off">
+              <label class="sr" for="claimAddr">Your ME address</label>
+              <input id="claimAddr" name="claimAddr" placeholder="me1… your ME address" spellcheck="false" />
+              <button class="btn" type="submit" id="claimCheck">Check</button>
+            </form>
+            <div class="samples">
+              <span class="muted small">Demo wallets:</span>
+              <button class="pill" id="claimDemoYes" type="button"><i class="sw ok"></i>Verified human (demo)</button>
+              <button class="pill" id="claimDemoNo" type="button"><i class="sw no"></i>No ME ID</button>
+            </div>
+            <div id="claimOut" class="claim-out" aria-live="polite">
+              <div class="check-empty"><div class="ghost-card"><span></span><span></span><span></span></div><p class="muted">Check a wallet first. If the contract says it is eligible, the Claim button turns on.</p></div>
+            </div>
+            <button class="btn big claim-btn" type="button" id="claimBtn" disabled>Claim</button>
+          </div>
+
+          <div class="tile hero-tile allow-tile" id="allowance" aria-live="polite">
+            <span class="t-label">Your live grant from vault A</span>
+            <div class="big"><span id="alRemain">—</span><small>MEC</small></div>
+            <span class="t-foot" id="alFoot">Check a wallet to see its fee grant, read from the chain every 6 seconds.</span>
+            <div class="allow al-rows" id="alRows" hidden></div>
+          </div>
+        </div>
+
+        <div class="honest">
+          <p><b>Before your first fee-free transaction:</b> Your first fee-free transaction needs a wallet that can set a fee granter. Meta Earth Wallet support is unverified; <a href="https://github.com/Kinoko1412/mekit#how-an-app-uses-it" target="_blank" rel="noopener">the SDK does it today</a>.</p>
+          <p><b>Who pays:</b> Paid by vault A. The relayer key holds 0 MEC; its own fees come from an admin fee grant. The contract, not the relayer, decides who is eligible.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ REGISTRY ============ -->
+    <section class="band alt" id="registry">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <p class="eyebrow">Sponsor Registry · read live from the chain</p>
+            <h2>Every app's vault, in one place</h2>
+            <p class="muted">Apps open their own vault through the registry contract. One question to the registry tells a wallet which apps would pay its gas.</p>
+          </div>
+          <div class="reg-total" id="regTotal" hidden></div>
+        </div>
+
+        <div class="reg-list" id="regList" aria-live="polite"><p class="muted">Reading the registry…</p></div>
+
+        <h3 class="reg-h">Which apps would pay for this wallet?</h3>
+        <form id="regForm" class="checker" autocomplete="off">
+          <label class="sr" for="regAddr">Wallet address</label>
+          <input id="regAddr" name="regAddr" placeholder="me1… or 0x…" spellcheck="false" />
+          <button class="btn" type="submit" id="regBtn">Ask the registry</button>
+        </form>
+        <div id="regOut" class="reg-out" aria-live="polite"></div>
       </div>
     </section>
 
@@ -299,6 +371,6 @@
     </div>
   </footer>
 
-  <script type="module" src="./site.js?v=9b6f61e2"></script>
+  <script type="module" src="./site.js?v=8526e772"></script>
 </body>
 </html>

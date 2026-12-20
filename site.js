@@ -1,4 +1,11 @@
-// MEkit Sponsor demo site. Reads public ME testnet data only; nothing is signed.
+// MEkit Sponsor demo site. Reads public ME testnet data; the only write is the Claim button,
+// which asks the hosted relayer to call the vault's Sponsor (the contract decides eligibility).
+
+// ---------- settings (single place to change) ----------
+const RELAYER_URL = 'https://relay.xn--hp1a.tw' // never shown on the page
+const VAULT_A = 'me1kme5lzadka7esf3x6td3p3hqr6dh45efl534h7je6g9d3thslens2cxm30' // the vault the relayer sponsors through
+const REGISTRY = 'me1wwtnj3383z8ea8yjjfrjenmakuklew9xyfg0d2yv485u0a8d720qxgqrzg'
+
 import { addressKind, evmToMe, explorer } from './lib/index.js'
 
 const REST = 'https://beta-hub-1317.explorer-testnet.me'
@@ -46,10 +53,11 @@ async function getJson(path) {
 }
 // URL-safe base64: the REST gateway rejects '/' (and %2F) in the path but accepts '-' and '_'.
 const b64url = (obj) => btoa(JSON.stringify(obj)).replace(/\+/g, '-').replace(/\//g, '_')
-async function smart(query) {
-  const j = await getJson(`/cosmwasm/wasm/v1/contract/${VAULT}/smart/${b64url(query)}`)
+async function smartAt(contract, query) {
+  const j = await getJson(`/cosmwasm/wasm/v1/contract/${contract}/smart/${b64url(query)}`)
   return j.data
 }
+const smart = (query) => smartAt(VAULT, query)
 
 // ============ HERO FLOW ============
 const CAPS = [
@@ -98,15 +106,15 @@ function setText(id, html, flashIt = true) {
   el.innerHTML = html
   if (flashIt && live.loaded && !reduced) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash') }
 }
-function countTo(el, target) {
+function countTo(el, target, dec = 4) {
   const from = Number(el.dataset.v || 0)
   el.dataset.v = target
   el.classList.remove('skel')
-  if (reduced || from === target) { el.textContent = target.toFixed(4); return }
+  if (reduced || from === target) { el.textContent = target.toFixed(dec); return }
   const t0 = performance.now(), d = 1100
   const step = (t) => {
     const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3)
-    el.textContent = (from + (target - from) * e).toFixed(4)
+    el.textContent = (from + (target - from) * e).toFixed(dec)
     if (k < 1) requestAnimationFrame(step)
   }
   requestAnimationFrame(step)
@@ -533,8 +541,374 @@ async function pollGuestbook() {
   setTimeout(pollGuestbook, 10000)
 }
 
+// ============ CLAIM YOUR GAS ============
+const DEMO_YES = 'me1e20f9ssru0jqfkyjpv2qhfzqkmadds8wd7ddeg' // verified ME ID, our demo user
+const DEMO_NO = 'me192ty33gzew0xyhdjfpgy9uq00ka29e6yjqthnc' // no ME ID (relayer /check → no_me_id)
+const amt = (l) => (Array.isArray(l) && l.length ? (l.find((c) => c.denom === 'umec') || l[0]).amount : null)
+const utc = (iso) => new Date(iso).toUTCString().replace(' GMT', ' UTC').replace(/:\d\d UTC$/, ' UTC')
+function until(iso) {
+  const s = Math.round((new Date(iso).getTime() - Date.now()) / 1000)
+  if (s <= 0) return 'expired'
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60)
+  return d ? `in ${d}d ${h}h` : h ? `in ${h}h ${m}m` : `in ${m}m`
+}
+const periodLabel = (secs) => (Number(secs) === 86400 ? 'Daily cap' : `Cap per ${duration(Number(secs))}`)
+function toMe(raw) {
+  const s = String(raw || '').trim()
+  const kind = s ? addressKind(s) : 'invalid'
+  return kind === 'invalid' ? null : kind === 'evm' ? evmToMe(s) : s
+}
+
+async function relay(path, init = {}, timeout = 20000) {
+  const ctl = new AbortController()
+  const t = setTimeout(() => ctl.abort(), timeout)
+  try {
+    const r = await fetch(RELAYER_URL + path, { ...init, signal: ctl.signal })
+    let body = null
+    try { body = await r.json() } catch { body = null }
+    return { status: r.status, body: body || {} }
+  } finally { clearTimeout(t) }
+}
+
+// Reads every allowance shape the feegrant REST returns:
+// Grant{allowance: AllowedMsgAllowance{allowance: BasicAllowance{spend_limit, expiration} |
+//   PeriodicAllowance{basic{spend_limit, expiration}, period, period_spend_limit, period_can_spend, period_reset}}}
+function parseGrant(g) {
+  const out = { limit: null, exp: null, msgs: [], period: null, periodLimit: null, periodLeft: null, periodReset: null }
+  let x = g?.allowance || g
+  for (let i = 0; i < 5 && x; i++) {
+    if (x.allowed_messages) out.msgs = x.allowed_messages
+    const basic = x.basic || x
+    if (basic.spend_limit) out.limit = amt(basic.spend_limit)
+    if (basic.expiration) out.exp = basic.expiration
+    if (x.period_spend_limit) {
+      out.period = parseInt(x.period, 10) || null
+      out.periodLimit = amt(x.period_spend_limit)
+      out.periodLeft = amt(x.period_can_spend)
+      out.periodReset = x.period_reset || null
+    }
+    x = x.allowance
+  }
+  return out
+}
+
+const al = { user: null, t: 0, has: false }
+function renderAllowance(grant) {
+  const big = $('#alRemain'), rows = $('#alRows'), foot = $('#alFoot'), tile = $('#allowance')
+  if (!grant) {
+    al.has = false
+    big.dataset.v = 0; big.textContent = '0'
+    tile.classList.remove('live')
+    rows.hidden = true
+    foot.innerHTML = `No live fee grant from vault A for <code>${esc(short(al.user, 8))}</code> yet.`
+    return
+  }
+  const a = parseGrant(grant)
+  const first = !al.has
+  al.has = true
+  tile.classList.add('live')
+  if (first) big.dataset.v = 0
+  if (a.limit != null) countTo(big, Number(a.limit) / UMEC, 6)
+  else { big.textContent = 'no cap'; big.dataset.v = 0 }
+  foot.innerHTML = `Live on chain for <code>${esc(short(al.user, 8))}</code> · paid from vault A`
+  const r = [['Expires', a.exp ? `${esc(utc(a.exp))} <em>${esc(until(a.exp))}</em>` : 'never']]
+  if (a.period) {
+    r.push([periodLabel(a.period), `${mec(a.periodLimit, 6)} MEC`])
+    r.push(['Left this period', `<span id="alPeriodLeft">0</span> MEC`])
+    if (a.periodReset) r.push(['Period resets', `${esc(utc(a.periodReset))} <em>${esc(until(a.periodReset))}</em>`])
+  }
+  if (a.msgs.length) r.push(['Pays for', a.msgs.map((m) => esc(m.split('.').pop())).join(', ')])
+  const prevLeft = $('#alPeriodLeft')?.dataset.v
+  rows.innerHTML = r.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><b>${v}</b></div>`).join('')
+  rows.hidden = false
+  const left = $('#alPeriodLeft')
+  if (left) { left.dataset.v = first ? 0 : prevLeft || 0; countTo(left, Number(a.periodLeft || 0) / UMEC, 6) }
+}
+async function pollAllowance() {
+  clearTimeout(al.t)
+  const u = al.user
+  if (!u) return
+  try {
+    const r = await get(`/cosmos/feegrant/v1beta1/allowance/${VAULT_A}/${u}`)
+    if (u !== al.user) return
+    if (r.ok) renderAllowance((await r.json()).allowance || null)
+    else {
+      const j = await r.json().catch(() => null)
+      if (r.status === 404 || /not found/i.test(j?.message || '')) renderAllowance(null)
+      else throw new Error(`HTTP ${r.status}`)
+    }
+  } catch {
+    if (u !== al.user) return
+    $('#alFoot').textContent = al.has ? 'Chain busy; showing the last values we saw. Retrying…' : 'Chain busy; retrying…'
+  }
+  al.t = setTimeout(pollAllowance, POLL)
+}
+function watchAllowance(user) {
+  if (al.user !== user) {
+    al.user = user; al.has = false
+    const big = $('#alRemain'); big.dataset.v = 0; big.textContent = '…'
+    $('#alRows').hidden = true
+    $('#alFoot').textContent = 'Reading the chain…'
+  }
+  pollAllowance()
+}
+
+const claim = { user: null, run: 0 }
+function claimFacts(r) {
+  const f = [
+    ['ME ID', r.me_id ? esc(r.me_id) : '—'],
+    ['KYC level', r.kyc_level != null ? esc(r.kyc_level) : '—'],
+    ['Per human', r.per_human != null ? `${mec(r.per_human, 6)} MEC` : '—'],
+  ]
+  if (r.period) f.push([periodLabel(r.period.secs), `${mec(r.period.limit, 6)} MEC`])
+  return f
+}
+const contractSaid = (reason) => (reason ? `<p class="reason">Contract said: <code>${esc(reason)}</code></p>` : '')
+function alreadyClaimed(r) {
+  return verdictCard({ tone: 'green', k: 'Already claimed', h: 'Already claimed — here is your live grant',
+    body: 'This ME ID already got its one grant from vault A. One grant per human, so it can\'t be claimed twice. The grant itself is live on chain: see the live grant panel.',
+    next: '', facts: claimFacts(r), reason: contractSaid(r.reason) })
+}
+function setClaimable(on) {
+  const b = $('#claimBtn')
+  b.disabled = !on
+  b.classList.toggle('ready', on)
+  b.textContent = 'Claim'
+}
+async function runClaimCheck(raw) {
+  const id = ++claim.run
+  const out = $('#claimOut')
+  setClaimable(false)
+  const user = toMe(raw)
+  if (!user) {
+    claim.user = null
+    out.innerHTML = verdictCard({ tone: 'red', k: 'Not an address', h: 'That doesn\'t look like a wallet address',
+      body: 'Paste your ME address (starts with <code>me1</code>) or an EVM address (<code>0x</code> + 40 hex characters).', next: '' })
+    return
+  }
+  claim.user = user
+  watchAllowance(user)
+  const btn = $('#claimCheck')
+  btn.disabled = true
+  out.innerHTML = '<div class="claim-wait"><span class="spin"></span>Asking the vault contract about this wallet…</div>'
+  try {
+    const { status, body: r } = await relay(`/check?user=${encodeURIComponent(user)}`)
+    if (id !== claim.run) return
+    if (status === 429) {
+      out.innerHTML = verdictCard({ tone: 'amber', k: 'Slow down', h: 'Too many checks from here', body: esc(r.reason || 'Try again in a minute.'), next: '' })
+      return
+    }
+    if (status !== 200) {
+      out.innerHTML = verdictCard({ tone: 'amber', k: esc(r.code || `HTTP ${status}`), h: 'The relayer couldn\'t check this wallet', body: esc(r.reason || 'Try again in a moment.'), next: '' })
+      return
+    }
+    if (r.eligible) {
+      out.innerHTML = verdictCard({ tone: 'green', k: 'Eligible', h: 'You can claim your gas',
+        body: `A verified human${r.via_sub_account ? ', through a linked sub-account' : ''}, never sponsored by vault A. Press <b>Claim</b> and the contract grants this wallet ${mec(r.per_human, 6)} MEC of fees.`,
+        next: '', facts: claimFacts(r), reason: contractSaid(r.reason) })
+      setClaimable(true)
+      return
+    }
+    if (r.code === 'already_sponsored') { out.innerHTML = alreadyClaimed(r); pollAllowance(); return }
+    const v = VERDICTS[r.code] || { tone: 'amber', k: r.code || 'Not eligible', h: 'Not eligible' }
+    out.innerHTML = verdictCard({ tone: v.tone, k: v.k, h: v.h, body: typeof v.body === 'function' ? v.body(r) : esc(r.reason),
+      next: '', facts: claimFacts(r), reason: contractSaid(r.reason) })
+  } catch {
+    if (id !== claim.run) return
+    out.innerHTML = verdictCard({ tone: 'amber', k: 'No answer', h: 'The relayer didn\'t answer', body: 'Nothing was spent. Try again in a moment.', next: '' })
+  } finally {
+    if (id === claim.run) btn.disabled = false
+  }
+}
+async function runClaim() {
+  const user = claim.user
+  if (!user) return
+  const id = ++claim.run
+  const out = $('#claimOut'), b = $('#claimBtn')
+  b.disabled = true; b.classList.remove('ready'); b.textContent = 'Claiming…'
+  out.innerHTML = '<div class="claim-wait"><span class="spin"></span>The contract is checking your ME ID and issuing the grant…</div>'
+  try {
+    const { status, body: r } = await relay('/sponsor', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user }) }, 45000)
+    if (id !== claim.run) return
+    if (status === 200 && r.txhash) {
+      out.innerHTML = verdictCard({ tone: 'green', k: 'Claimed', h: 'Your gas is on chain',
+        body: `Vault A granted this wallet ${mec(r.per_human, 6)} MEC of fees. Your next contract calls can set <code>fee_granter</code> to the vault and cost you nothing.`,
+        next: '', facts: claimFacts(r),
+        extra: `<a class="btn tx-link" href="${explorer.tx(r.txhash)}" target="_blank" rel="noopener">Transaction ${esc(r.txhash.slice(0, 8))}…${esc(r.txhash.slice(-4))} ↗</a>` })
+      b.textContent = 'Claimed ✓'
+      pollAllowance()
+      return
+    }
+    b.textContent = 'Claim'
+    if (status === 429) {
+      out.innerHTML = verdictCard({ tone: 'amber', k: 'Slow down', h: 'Too many claims from here', body: esc(r.reason || 'Try again in a minute.'), next: '' })
+      b.disabled = false; b.classList.add('ready')
+      return
+    }
+    if (r.code === 'already_sponsored') { out.innerHTML = alreadyClaimed(r); pollAllowance(); return }
+    if (r.code === 'chain_error') {
+      out.innerHTML = verdictCard({ tone: 'red', k: 'Chain refused', h: 'The chain refused the claim', body: 'The contract or the chain rejected the transaction. Its own words:', next: '', reason: contractSaid(r.reason) })
+      return
+    }
+    const v = VERDICTS[r.code] || { tone: 'amber', k: r.code || `HTTP ${status}`, h: 'Not claimed' }
+    out.innerHTML = verdictCard({ tone: v.tone, k: v.k, h: v.h, body: typeof v.body === 'function' ? v.body(r) : esc(r.reason || ''),
+      next: '', facts: r.per_human != null ? claimFacts(r) : [], reason: contractSaid(r.reason) })
+  } catch {
+    if (id !== claim.run) return
+    b.textContent = 'Claim'
+    out.innerHTML = verdictCard({ tone: 'amber', k: 'No answer', h: 'The relayer didn\'t answer in time',
+      body: 'The claim may still have gone through. Watch the live grant panel before trying again.', next: '' })
+    pollAllowance()
+  }
+}
+
+// Meta Earth Wallet: only offered when the wallet injects window.meWallet. API shape is unverified.
+function initWallet() {
+  const w = window.meWallet
+  if (!w || typeof w.connect !== 'function' || initWallet.done) return
+  initWallet.done = true
+  $('#claimWallet').hidden = false
+  const note = $('#claimWalletNote')
+  $('#claimConnect').addEventListener('click', async () => {
+    note.textContent = 'Waiting for the wallet…'
+    try {
+      const icon = new URL(document.querySelector('link[rel="icon"]')?.getAttribute('href') || '', location.href).href
+      let r = await w.connect(JSON.stringify({ appName: 'MEkit Sponsor', icon }))
+      if (typeof r === 'string') r = JSON.parse(r)
+      const list = r?.addressList || r?.data?.addressList || r?.result?.addressList || []
+      const pick = list.find((a) => a && typeof a === 'object' && a.isActive) || list[0]
+      const addr = toMe(typeof pick === 'string' ? pick : pick?.address)
+      if (!addr) throw new Error('no address')
+      $('#claimAddr').value = addr
+      note.textContent = `Connected · ${short(addr, 8)}`
+      runClaimCheck(addr)
+    } catch {
+      note.textContent = 'wallet API unverified — paste your me1… address below instead.'
+      $('#claimAddr').focus()
+    }
+  })
+}
+function initClaim() {
+  $('#claimForm').addEventListener('submit', (e) => { e.preventDefault(); runClaimCheck($('#claimAddr').value) })
+  $('#claimDemoYes').addEventListener('click', () => { $('#claimAddr').value = DEMO_YES; runClaimCheck(DEMO_YES) })
+  $('#claimDemoNo').addEventListener('click', () => { $('#claimAddr').value = DEMO_NO; runClaimCheck(DEMO_NO) })
+  $('#claimBtn').addEventListener('click', runClaim)
+  initWallet()
+  setTimeout(initWallet, 1500) // some wallets inject late
+}
+
+// ============ REGISTRY ============
+let regVaults = []
+async function findMain(user) {
+  try {
+    const r = await get(`/metaearth/kyc/QuerySubAccountDidResponse?sub_account=${user}`)
+    if (!r.ok) return null
+    const j = await r.json()
+    return j.info?.address || null
+  } catch { return null }
+}
+async function loadRegistry() {
+  const box = $('#regList')
+  let list
+  try {
+    list = await smartAt(REGISTRY, { vaults: {} })
+  } catch {
+    box.innerHTML = '<p class="muted">Couldn\'t read the registry. <button class="pill" type="button" id="regRetry">Retry</button></p>'
+    $('#regRetry').onclick = loadRegistry
+    return
+  }
+  regVaults = [...(list.vaults || [])].sort((a, b) => a.created_at - b.created_at)
+  const tot = $('#regTotal')
+  tot.hidden = false
+  tot.innerHTML = `<b>${esc(list.total)}</b><span>vault${Number(list.total) === 1 ? '' : 's'} listed</span>`
+  if (!regVaults.length) { box.innerHTML = '<p class="muted">No vaults listed yet.</p>'; return }
+  box.innerHTML = regVaults.map((v, i) => `<article class="reg-card" data-v="${esc(v.address)}" style="animation-delay:${i * 110}ms">
+      <div class="reg-top">
+        <span class="reg-ic" aria-hidden="true">${esc((v.app_name.match(/app ([A-Z])\b/) || [])[1] || v.app_name.trim()[0] || '?')}</span>
+        <div class="reg-name"><b>${esc(v.app_name)}</b><a href="${explorer.contract(v.address)}" target="_blank" rel="noopener"><code>${esc(short(v.address, 8))}</code> ↗</a></div>
+        ${v.address === VAULT_A ? '<span class="reg-tag">pays the claim above</span>' : ''}
+      </div>
+      <div class="reg-bal"><span class="t-label">Balance</span><div class="reg-num"><span data-bal class="skel">0.0000</span><small>MEC</small></div></div>
+      <div class="facts reg-facts">
+        <div class="fact"><span>Per human</span><b data-per>…</b></div>
+        <div class="fact"><span data-pl>Daily cap</span><b data-cap>…</b></div>
+      </div>
+    </article>`).join('') +
+    (Number(list.total) > regVaults.length ? `<p class="muted small">Showing the first ${regVaults.length} of ${esc(list.total)}.</p>` : '')
+  await Promise.all(regVaults.map(async (v) => {
+    const card = box.querySelector(`.reg-card[data-v="${v.address}"]`)
+    const [cfg, bal] = await Promise.allSettled([smartAt(v.address, { config: {} }), getJson(`/cosmos/bank/v1beta1/balances/${v.address}`)])
+    if (cfg.status === 'fulfilled') {
+      const c = cfg.value
+      v.config = c
+      card.querySelector('[data-per]').textContent = `${mec(c.per_human, 6)} MEC`
+      if (c.period) { card.querySelector('[data-pl]').textContent = periodLabel(c.period.secs); card.querySelector('[data-cap]').textContent = `${mec(c.period.limit, 6)} MEC` }
+      else { card.querySelector('[data-cap]').textContent = 'none'; card.querySelector('[data-cap]').classList.add('none') }
+      if (c.paused) card.classList.add('paused')
+    } else { card.querySelector('[data-per]').textContent = '—'; card.querySelector('[data-cap]').textContent = '—' }
+    const el = card.querySelector('[data-bal]')
+    if (bal.status === 'fulfilled') {
+      const u = (bal.value.balances || []).find((x) => x.denom === 'umec')?.amount ?? '0'
+      el.dataset.v = 0
+      countTo(el, Number(u) / UMEC, 4)
+    } else { el.classList.remove('skel'); el.textContent = '—' }
+  }))
+}
+let regRun = 0
+async function runRegistry(raw) {
+  const id = ++regRun
+  const out = $('#regOut'), btn = $('#regBtn')
+  const user = toMe(raw)
+  if (!user) {
+    out.innerHTML = verdictCard({ tone: 'red', k: 'Not an address', h: 'That doesn\'t look like a wallet address',
+      body: 'Paste an ME address (starts with <code>me1</code>) or an EVM address (<code>0x</code> + 40 hex characters).', next: '' })
+    return
+  }
+  btn.disabled = true
+  out.innerHTML = '<div class="claim-wait"><span class="spin"></span>Asking every listed vault through the registry…</div>'
+  try {
+    const main = await findMain(user)
+    const r = await smartAt(REGISTRY, { sponsors_for: { user, main } })
+    if (id !== regRun) return
+    const yes = r.eligible || []
+    // For the vaults that said no, ask each one why (free, read-only), so the answer isn't just "0".
+    const others = regVaults.filter((v) => !yes.some((o) => o.vault === v.address)).slice(0, 10)
+    const whys = await Promise.all(others.map((v) => smartAt(v.address, { check: { user, main } }).then((c) => ({ v, c })).catch(() => ({ v, c: null }))))
+    if (id !== regRun) return
+    const row = (cls, name, addr, right, sub) => `<div class="reg-row ${cls}"><div><b>${esc(name)}</b><code>${esc(short(addr, 8))}</code>${sub ? `<span class="reg-why">${sub}</span>` : ''}</div><div class="reg-right">${right}</div></div>`
+    out.innerHTML = `<div class="reg-sum">
+        <div class="reg-stat"><b>${esc(r.asked)}</b><span>vaults asked</span></div>
+        <div class="reg-stat ${yes.length ? 'yes' : ''}"><b>${yes.length}</b><span>would pay for this wallet</span></div>
+        <p class="muted small">Wallet <code>${esc(short(user, 8))}</code>${main ? ` · sub-account of ME ID main <code>${esc(short(main, 8))}</code>` : ''}</p>
+      </div>
+      <div class="reg-rows">
+        ${yes.map((o) => row('yes', o.app_name, o.vault, `<span class="reg-pill yes">would pay</span><b>${mec(o.check.per_human, 6)} MEC</b>${o.check.period ? `<small>${esc(periodLabel(o.check.period.secs).toLowerCase())} ${mec(o.check.period.limit, 6)}</small>` : ''}`, '')).join('')}
+        ${whys.map(({ v, c }) => row('no', v.app_name, v.address, `<span class="reg-pill">${esc(c?.code || 'no answer')}</span>`, c ? `contract said: “${esc(c.reason)}”` : '')).join('')}
+      </div>`
+  } catch {
+    if (id !== regRun) return
+    out.innerHTML = verdictCard({ tone: 'amber', k: 'Chain busy', h: 'ME testnet didn\'t answer', body: 'Try again in a moment.', next: '' })
+  } finally {
+    if (id === regRun) btn.disabled = false
+  }
+}
+function initRegistry() {
+  $('#regForm').addEventListener('submit', (e) => { e.preventDefault(); runRegistry($('#regAddr').value) })
+  loadRegistry()
+  // Entrance: cards rise in turn and balances count up from 0 when the list scrolls into view.
+  const box = $('#regList')
+  if (reduced || !('IntersectionObserver' in window)) { box.classList.add('in'); return }
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return
+    io.disconnect()
+    box.classList.add('in')
+    box.querySelectorAll('[data-bal]').forEach((el) => { if (el.classList.contains('skel')) return; const v = Number(el.dataset.v || 0); el.dataset.v = 0; countTo(el, v, 4) })
+  }), { threshold: 0.3 })
+  io.observe(box)
+}
+
 // ---------- boot ----------
-initFlow(); initCheck(); initTabs()
+initFlow(); initCheck(); initTabs(); initClaim(); initRegistry()
 pollBlocks()
 const isMe = (a) => /^me1[0-9a-z]{38,}$/.test(a || '')
 fetchEvidence().then((d) => {

@@ -246,6 +246,120 @@
       "tx": "6C34242B9202F4A7E478E5A756E2AECC86A45D8EF4BEB3C46E155D2AF0D9B9BE",
       "expect": "refused",
       "log": "already sponsored"
+    },
+    {
+      "id": "v5-upload-vault",
+      "title": "Upload Sponsor Vault v5 with per-period cap (code 224)",
+      "tx": "EEC322BF782AF5F29611B958442F5DD770654F766C4B09E8FA5107FFB3E772F6",
+      "expect": "success",
+      "event": [
+        "store_code",
+        "code_id",
+        "224"
+      ]
+    },
+    {
+      "id": "v5-upload-registry",
+      "title": "Upload Sponsor Registry (code 225)",
+      "tx": "01B3B2F78421C71877F1AC961D4198CE5E055BCD82BB37F6523F9DA2B26E61FC",
+      "expect": "success",
+      "event": [
+        "store_code",
+        "code_id",
+        "225"
+      ]
+    },
+    {
+      "id": "v5-registry",
+      "title": "Open the Sponsor Registry",
+      "tx": "4C3E5CE6B64B05DBE79147DFA09EEE01D274AA02E5E0713775AA2F9B17994504",
+      "expect": "success"
+    },
+    {
+      "id": "v5-open-vault-a",
+      "title": "App A opens its own vault through the registry (one tx, 0.03 MEC deposit); the web relayer is on its list",
+      "tx": "6E80D0593E0934E31AB239DABDF2C8723171B52A09A7A1E7044184523177E85A",
+      "expect": "success",
+      "events": [
+        [
+          "wasm",
+          "action",
+          "vault_listed"
+        ]
+      ]
+    },
+    {
+      "id": "v5-relayer-grant",
+      "title": "The web relayer key holds 0 MEC; its Sponsor calls are paid by an admin fee grant (contract calls only)",
+      "tx": "DB69F895CC55E13984430C28AFB95D710FFD77ED4BF1BE87CD02578DFDFA2E7D",
+      "expect": "success"
+    },
+    {
+      "id": "v5-open-vault-b",
+      "title": "App B opens a vault with a daily cap: at most 0.00025 MEC of fees per day per human",
+      "tx": "1191B1FEA9ED0D0917D84781B64295ABFC842AAC74AC90693D304288C1674FB8",
+      "expect": "success",
+      "events": [
+        [
+          "wasm",
+          "action",
+          "vault_listed"
+        ]
+      ]
+    },
+    {
+      "id": "v5-open-vault-c",
+      "title": "App C opens another capped vault through the registry (third app, one tx)",
+      "tx": "C6C1F33B4B00C8FAE63CBC349FE96BA5DAC8E25C9EE01519B12311B9DEBE9D47",
+      "expect": "success",
+      "events": [
+        [
+          "wasm",
+          "action",
+          "vault_listed"
+        ]
+      ]
+    },
+    {
+      "id": "v5-sponsor-capped-c",
+      "title": "Capped vault C sponsors the verified human: native PeriodicAllowance (0.00025 MEC/day)",
+      "tx": "A1379C04B725DA2E45F1CB654E8476CE301A337CAD1F42DD79B57A0D588754F5",
+      "expect": "success",
+      "events": [
+        [
+          "set_feegrant",
+          "granter",
+          "me1luqzw53l2rarrfjzqy9ufmdm5f5wzdzk4zwe62zgymf45h5p7xfsf75qmn"
+        ]
+      ]
+    },
+    {
+      "id": "v5-capped-tx1",
+      "title": "Free transaction 1 of today under the daily cap (fee paid by vault C)",
+      "tx": "50D0CF95033C85FE84468EA492B0A553583C6C7898C58C973D3F5F83384E4B5F",
+      "expect": "success",
+      "feeGranter": "me1luqzw53l2rarrfjzqy9ufmdm5f5wzdzk4zwe62zgymf45h5p7xfsf75qmn"
+    },
+    {
+      "id": "v5-capped-tx2",
+      "title": "Free transaction 2 of today under the daily cap (fee paid by vault C)",
+      "tx": "F3E949EDA7D2EDC9A9FD09AA989AB5E192EAD82404C3119950388530F68E0AC0",
+      "expect": "success",
+      "feeGranter": "me1luqzw53l2rarrfjzqy9ufmdm5f5wzdzk4zwe62zgymf45h5p7xfsf75qmn"
+    },
+    {
+      "id": "v5-web-relayer",
+      "title": "Hosted relayer (Cloudflare Worker, key holds 0 MEC) sponsors a verified human through vault A; its fee is paid by the admin fee grant",
+      "tx": "56F2BA786314AC2335004AA688DCD502A27BA4F8CF91573BCDAE8688A6DE23C0",
+      "expect": "success",
+      "feeGranter": "me1fvfc87m36zlhgj9ajgm27mczzdtzzlczd98l5x",
+      "events": [
+        [
+          "set_feegrant",
+          "granter",
+          "me1kme5lzadka7esf3x6td3p3hqr6dh45efl534h7je6g9d3thslens2cxm30"
+        ]
+      ]
     }
   ],
   "guestbook": "me10yk359gs92t5m4kx3gfz0kwuyjdvxcr7dks4nf8kx94mscqm252s5hfaqx"
