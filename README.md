@@ -6,7 +6,7 @@ Live page: https://kinoko1412.github.io/mekit/
 
 **Your users' first transactions, paid for by your app — once per verified human.**
 
-*For ME Network app developers.* Repo: https://github.com/Kinoko1412/mekit · Judges: start with [JUDGES.md](JUDGES.md) (5-minute check) · demo video `video/MEkit-Sponsor-demo.mp4` · deck [`deck/MEkit-Sponsor-deck.pdf`](deck/MEkit-Sponsor-deck.pdf) · live page: https://kinoko1412.github.io/mekit/ (no wallet needed; or run locally: `cd apps/site && node build.mjs && npx serve dist`).
+*For ME Network app developers.* Repo: https://github.com/Kinoko1412/mekit · Judges: start with [JUDGES.md](JUDGES.md) (5-minute check) · demo video [MEkit-Sponsor-demo.mp4 (3:16)](https://github.com/Kinoko1412/mekit/releases/download/v1.0-harbor/MEkit-Sponsor-demo.mp4) · deck [`deck/MEkit-Sponsor-deck.pdf`](deck/MEkit-Sponsor-deck.pdf) · live page: https://kinoko1412.github.io/mekit/ (no wallet needed; or run locally: `cd apps/site && node build.mjs && npx serve dist`).
 
 A new ME Network user who has just installed a wallet holds 0 MEC, so they cannot do anything in your app until they get MEC somewhere: on mainnet that means an exchange account and a transfer, on testnet a faucet behind an email code and a slider check. Many will not come back after that detour.
 

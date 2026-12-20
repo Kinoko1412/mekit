@@ -1,6 +1,6 @@
 # For judges: check this project in 5 minutes
 
-Repo: https://github.com/Kinoko1412/mekit · Live demo: https://kinoko1412.github.io/mekit/
+Repo: https://github.com/Kinoko1412/mekit · Live demo: https://kinoko1412.github.io/mekit/ · Demo video (3:16): https://github.com/Kinoko1412/mekit/releases/download/v1.0-harbor/MEkit-Sponsor-demo.mp4 · Deck: [deck/MEkit-Sponsor-deck.pdf](deck/MEkit-Sponsor-deck.pdf)
 
 **One sentence:** an app deposits MEC into a contract; the contract checks a new user's ME ID on chain and gives them a native fee grant, **one per verified human**, so their first transactions cost them nothing and bots can't farm the budget.
 
