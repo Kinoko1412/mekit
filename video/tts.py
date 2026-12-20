@@ -1,6 +1,6 @@
 import asyncio, re, sys, pathlib, edge_tts
 VOICE = sys.argv[1] if len(sys.argv) > 1 else "en-US-AndrewNeural"
-rows = [l for l in pathlib.Path("script.md").read_text(encoding="utf-8").splitlines() if re.match(r"\|\s*\d+b?\s*\|", l)]
+rows = [l for l in pathlib.Path("script.md").read_text(encoding="utf-8").splitlines() if re.match(r"\|\s*(\d+[a-z]?|[A-Z])\s*\|", l)]
 async def main():
     for l in rows:
         cells = [c.strip() for c in l.strip("|").split("|")]

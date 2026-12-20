@@ -8,7 +8,8 @@ const OUT = process.argv[2] || 'site_rec'; const SHOT = process.argv[3] || 'a'; 
   await p.goto('http://127.0.0.1:8771/', { waitUntil: 'networkidle' })
   await p.addStyleTag({ content: `#fakecur{position:fixed;z-index:99999;width:26px;height:26px;border-radius:50%;background:rgba(59,124,246,.35);border:3px solid #3b7cf6;pointer-events:none;transform:translate(-50%,-50%);transition:left .7s cubic-bezier(.4,0,.2,1),top .7s cubic-bezier(.4,0,.2,1),opacity .3s;opacity:0} #fakecur.click{animation:clk .35s} @keyframes clk{50%{transform:translate(-50%,-50%) scale(.6)}} html{scroll-behavior:smooth;zoom:1.6667}` })
   await p.evaluate(() => { const c = document.createElement('div'); c.id = 'fakecur'; c.style.left = '1000px'; c.style.top = '560px'; document.body.appendChild(c) })
-  if (SHOT !== 'a') await p.evaluate(() => { const el = document.querySelector('#gb'); window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 20, behavior: 'instant' }) })
+  if (SHOT === 'c') await p.evaluate(() => { const el = document.querySelector('#claim'); window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 20, behavior: 'instant' }) })
+  else if (SHOT !== 'a') await p.evaluate(() => { const el = document.querySelector('#gb'); window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 20, behavior: 'instant' }) })
   await p.waitForTimeout(400)
   const cdp = await ctx.newCDPSession(p); const frames = []
   cdp.on('Page.screencastFrame', async (f) => { const n = frames.length; fs.writeFileSync(path.join(OUT, `${String(n).padStart(5, '0')}.jpg`), Buffer.from(f.data, 'base64')); frames.push(f.metadata.timestamp); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}) })
@@ -26,6 +27,13 @@ const OUT = process.argv[2] || 'site_rec'; const SHOT = process.argv[3] || 'a'; 
       await click(`button[data-sample^="${smp}"]`); await wait(1500)
       await p.evaluate(() => { const v = document.querySelector('#verdict'); if (v) window.scrollTo({ top: v.getBoundingClientRect().top + scrollY - 150, behavior: 'smooth' }) }); await wait(3000)
     }
+  } else if (SHOT === 'c') {  // narration 4c (~14 s): claim on the web with the demo wallets (never the Claim button); the registry is scene R
+    await p.evaluate(() => { const f = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function (o) { return f.call(this, { ...(o || {}), preventScroll: true }) } })   // recording only: the demo buttons focus the input, which jumps the zoomed page
+    const settled = async () => { await p.waitForFunction(() => { const o = document.querySelector('#claimOut'); return o && !/Asking/.test(o.innerText) && o.innerText.trim().length > 40 }, null, { timeout: 15000 }) }
+    await scrollTo('#claimForm', 30, true); await wait(500)
+    await click('#claimDemoYes'); await wait(150); await click('#claimCheck'); await settled(); await scrollTo('#claimOut', 150); await wait(1600)   // already claimed + the live grant panel
+    await scrollTo('#claimForm', 30)   // back up to the demo buttons
+    await click('#claimDemoNo'); await wait(150); await click('#claimCheck'); await wait(300); await settled(); await scrollTo('#claimOut', 150); await wait(4600)   // refused: no ME ID (hold: the narration runs ~14 s)
   } else {             // narration 4b (~16 s): guestbook, evidence, integrate
     await wait(3400)
     await scrollTo('#evidence', 10, true); await wait(2400)
