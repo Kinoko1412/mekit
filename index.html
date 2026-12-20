@@ -6,10 +6,26 @@
   <title>MEkit Sponsor — the first transaction is on us, once per human</title>
   <meta name="description" content="Gas sponsorship for ME Network apps: one fee grant per verified human (ME ID), enforced by a CosmWasm contract. Live on ME testnet." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%2316a34a'/><circle cx='16' cy='16' r='7' fill='none' stroke='white' stroke-width='3'/><path d='M16 12v8' stroke='white' stroke-width='3' stroke-linecap='round'/></svg>" />
-  <link rel="stylesheet" href="./site.css?v=8526e772" />
+  <link rel="stylesheet" href="./site.css?v=51c25f01" />
 </head>
 <body>
   <a class="skip" href="#check">Skip to the wallet checker</a>
+
+  <!-- ============ JUDGE PATH ============ -->
+  <nav class="jp" id="judgePath" aria-label="Judge path: five steps to verify MEkit Sponsor">
+    <div class="wrap jp-in">
+      <span class="jp-head"><b>Judge path</b><span class="jp-count" id="jpCount">0/5</span></span>
+      <ol class="jp-steps">
+        <li><a href="#live" data-jp="live"><i class="jp-n" aria-hidden="true"><span>1</span><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span class="jp-t">Live vault</span></a></li>
+        <li><a href="#check" data-jp="check"><i class="jp-n" aria-hidden="true"><span>2</span><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span class="jp-t">Ask the contract</span></a></li>
+        <li><a href="#claim" data-jp="claim"><i class="jp-n" aria-hidden="true"><span>3</span><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span class="jp-t">Claim your gas</span></a></li>
+        <li><a href="#registry" data-jp="registry"><i class="jp-n" aria-hidden="true"><span>4</span><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span class="jp-t">Registry</span></a></li>
+        <li><a href="#evidence" data-jp="evidence"><i class="jp-n" aria-hidden="true"><span>5</span><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span class="jp-t" id="jpEvLabel">Re-verify 39 claims</span></a></li>
+      </ol>
+      <p class="jp-done" id="jpDone" role="status" hidden><span class="dot" aria-hidden="true"></span>All 5 checked — every number above was read from ME testnet.</p>
+    </div>
+    <div class="jp-bar" aria-hidden="true"><div class="jp-fill" id="jpFill"></div></div>
+  </nav>
 
   <!-- ============ HERO ============ -->
   <header class="hero" id="top">
@@ -278,7 +294,7 @@
         <div class="safe">
           <div class="safe-i"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><div><b>No hot wallet holds the money</b><p>The deposit sits in the contract. The relayer key only pays for the Sponsor call; a stolen relayer key can at worst sponsor people who were eligible anyway.</p></div></div>
           <div class="safe-i"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8.5-8 9.5C7.5 20.5 4 17 4 12V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><div><b>One grant per human</b><p>Counted per ME ID, not per wallet, so switching wallets does not help. Revoked ME IDs are never sponsored again. Grants allow contract calls only.</p></div></div>
-          <div class="safe-i"><svg viewBox="0 0 24 24"><path d="M12 4v16M5 20h14M6 8h12M6 8l-3 6h6zM18 8l-3 6h6z"/></svg><div><b>Never promises more than it holds</b><p>A grant is issued only if the balance covers every active grant plus the new one. The admin can't withdraw money promised to active grants.</p></div></div>
+          <div class="safe-i"><svg viewBox="0 0 24 24"><path d="M12 4v16M5 20h14M6 8h12M6 8l-3 6h6zM18 8l-3 6h6z"/></svg><div><b>Never promises more than it holds</b><p>A grant is issued only if the balance covers every active grant plus the new one. The vault's <code>withdraw</code> can't touch money promised to active grants (see the wasm-admin note in the FAQ).</p></div></div>
           <div class="safe-i"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></svg><div><b>Only approved callers</b><p>Only the app's approved relayers, its admin, or the user themself can ask for a sponsorship.</p></div></div>
           <div class="safe-i"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><div><b>Fails closed</b><p>If the ME ID lookup fails, the contract refuses. A broken lookup is never treated as "no ME ID" or "eligible".</p></div></div>
           <div class="safe-i"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><div><b>Anyone can prune</b><p>Anyone can call <code>Prune</code> to close an expired grant (freeing its budget) or cut one whose ME ID is no longer active or linked.</p></div></div>
@@ -355,6 +371,8 @@
           <details><summary>What are the limits today?</summary><div class="a"><ul>
             <li>The user's wallet must let the app set <code>fee_granter</code> on the transaction. CosmJS signers can; we have <b>not verified</b> whether ME Pass mini-app signing supports it yet.</li>
             <li>This demo runs on ME testnet only.</li>
+            <li>Testnet ME IDs come from the faucet without real KYC. The contract reads them with the same chain query it would use on mainnet, where the ME ID is a real KYC result.</li>
+            <li>The vault's own <code>withdraw</code> can't touch money reserved for active grants, but whoever holds the vault's <b>wasm admin</b> could migrate it to new code. Our testnet vaults still have one (our test key); an app that wants the guarantee to be absolute clears it with <code>MsgClearAdmin</code>.</li>
             <li>On ME, part of a contract call's fee goes back to whoever created the contract. In our own Sponsor transaction, 4,000 of the 10,000&nbsp;umec fee went to the contract creator. So an app that deploys its own vault and relays gets roughly 40% of each Sponsor call's fee back. Users' sponsored calls refund the creator of the contract they call, not the vault. Seen on testnet; not a documented guarantee.</li>
             <li>The grant covers fees, not tokens: users still need MEC for anything that costs MEC beyond gas.</li>
           </ul></div></details>
@@ -371,6 +389,6 @@
     </div>
   </footer>
 
-  <script type="module" src="./site.js?v=8526e772"></script>
+  <script type="module" src="./site.js?v=51c25f01"></script>
 </body>
 </html>

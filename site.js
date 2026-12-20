@@ -907,8 +907,53 @@ function initRegistry() {
   io.observe(box)
 }
 
+// ============ JUDGE PATH ============
+// A sticky 5-step guide. A step is checked once its section has sat in the middle of the screen for a moment,
+// or once any demo control inside it was used. State lives in sessionStorage only.
+function initJudgePath() {
+  const bar = $('#judgePath'); if (!bar) return
+  const KEY = 'mekit.judgePath'
+  const links = [...bar.querySelectorAll('[data-jp]')]
+  const ids = links.map((a) => a.dataset.jp)
+  let done = new Set()
+  try { done = new Set(JSON.parse(sessionStorage.getItem(KEY) || '[]').filter((id) => ids.includes(id))) } catch {}
+  const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify([...done])) } catch {} }
+  const paint = (fresh) => {
+    links.forEach((a) => {
+      const on = done.has(a.dataset.jp)
+      a.classList.toggle('done', on)
+      let sr = a.querySelector('.sr'); if (!sr) { sr = document.createElement('span'); sr.className = 'sr'; a.appendChild(sr) }
+      sr.textContent = on ? ' (checked)' : ''
+      if (on && a.dataset.jp === fresh && !reduced) { a.classList.remove('pop'); void a.offsetWidth; a.classList.add('pop') }
+    })
+    const n = done.size, all = n === ids.length
+    $('#jpCount').textContent = `${n}/${ids.length}`
+    $('#jpFill').style.width = `${(n / ids.length) * 100}%`
+    bar.classList.toggle('all', all)
+    $('#jpDone').hidden = !all
+  }
+  const tick = (id) => { if (!ids.includes(id) || done.has(id)) return; done.add(id); save(); paint(id) }
+  paint()
+  // Used a demo control → that step counts as done.
+  const secOf = (el) => el?.closest?.('section[id]')?.id
+  document.addEventListener('submit', (e) => tick(secOf(e.target)), true)
+  document.addEventListener('click', (e) => { const c = e.target.closest?.('button, a[href]'); if (c && !bar.contains(c)) tick(secOf(c)) }, true)
+  // Keep the label honest: count the evidence rows actually shipped.
+  fetchEvidence().then((d) => { const n = (d?.rows || []).filter((r) => r.tx).length; if (n) $('#jpEvLabel').textContent = `Re-verify ${n} claims` }).catch(() => {})
+  // Scrolled to a section and stayed ~1 s → checked; the section in view is highlighted.
+  if (!('IntersectionObserver' in window)) return
+  const timers = {}
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    const id = e.target.id, a = links.find((l) => l.dataset.jp === id)
+    a.classList.toggle('here', e.isIntersecting)
+    if (e.isIntersecting) timers[id] = setTimeout(() => tick(id), 1000)
+    else clearTimeout(timers[id])
+  }), { rootMargin: '-40% 0px -45% 0px' })
+  ids.forEach((id) => { const s = document.getElementById(id); if (s) io.observe(s) })
+}
+
 // ---------- boot ----------
-initFlow(); initCheck(); initTabs(); initClaim(); initRegistry()
+initFlow(); initCheck(); initTabs(); initClaim(); initRegistry(); initJudgePath()
 pollBlocks()
 const isMe = (a) => /^me1[0-9a-z]{38,}$/.test(a || '')
 fetchEvidence().then((d) => {
