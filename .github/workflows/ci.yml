@@ -3,7 +3,17 @@ on: [push, pull_request, workflow_dispatch]
 jobs:
   contract:
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: contracts/sponsor-vault } }
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { dir: sponsor-vault, wasm: sponsor_vault }
+          # Depends on ../sponsor-vault by path; the full checkout covers it.
+          - { dir: sponsor-registry, wasm: sponsor_registry }
+    name: contract (${{ matrix.dir }})
+    defaults:
+      run:
+        working-directory: contracts/${{ matrix.dir }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.81.0
@@ -12,9 +22,9 @@ jobs:
       - name: wasm builds without floats
         run: |
           RUSTFLAGS="-C link-arg=-s" cargo build --release --lib --target wasm32-unknown-unknown --locked
-          npx -y -p binaryen wasm-opt -Oz --signext-lowering target/wasm32-unknown-unknown/release/sponsor_vault.wasm -o /tmp/sv.wasm
-          npx -y -p binaryen wasm-dis /tmp/sv.wasm -o /tmp/sv.wat
-          ! grep -qE "f(32|64)\." /tmp/sv.wat
+          npx -y -p binaryen wasm-opt -Oz --signext-lowering target/wasm32-unknown-unknown/release/${{ matrix.wasm }}.wasm -o /tmp/c.wasm
+          npx -y -p binaryen wasm-dis /tmp/c.wasm -o /tmp/c.wat
+          ! grep -qE "f(32|64)\." /tmp/c.wat
   sdk:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: packages/sponsor } }

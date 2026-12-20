@@ -111,3 +111,75 @@ export async function sponsoredClient(signer, vault, net = TESTNET) {
 export function execMsg(sender, contract, msg, funds = []) {
   return { typeUrl: '/cosmwasm.wasm.v1.MsgExecuteContract', value: { sender, contract, msg: new TextEncoder().encode(JSON.stringify(msg)), funds } }
 }
+
+// ---------------------------------------------------------------------------
+// Sponsor Registry: any app opens its own vault in one transaction; anyone can ask
+// which listed vaults would sponsor a wallet.
+
+const b64 = (s) => (typeof Buffer !== 'undefined' ? Buffer.from(s, 'utf8').toString('base64') : btoa(String.fromCharCode(...new TextEncoder().encode(s))))
+
+/** Read-only smart query over REST (no RPC client needed). Throws with the contract's error on failure. */
+export async function smartQuery({ contract, msg, rest = TESTNET.rest, fetchImpl = fetch }) {
+  const url = `${rest.replace(/\/$/, '')}/cosmwasm/wasm/v1/contract/${contract}/smart/${encodeURIComponent(b64(JSON.stringify(msg)))}`
+  const r = await fetchImpl(url)
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.message || j.error || `query HTTP ${r.status}`)
+  return j.data
+}
+
+/**
+ * The new vault's address from a CreateVault transaction: the registry's `vault_listed` wasm event,
+ * falling back to the `instantiate` event's `_contract_address` (excluding the registry itself).
+ */
+export function vaultFromEvents(events = [], registry) {
+  const attrs = (e) => Object.fromEntries((e.attributes || []).map((a) => [a.key, a.value]))
+  for (const e of events) {
+    if (e.type !== 'wasm' && e.type !== 'wasm-vault_listed') continue
+    const a = attrs(e)
+    if (a.action === 'vault_listed' && a.vault) return a.vault
+  }
+  for (const e of events) {
+    if (e.type !== 'instantiate') continue
+    const addr = attrs(e)._contract_address
+    if (addr && addr !== registry) return addr
+  }
+  return null
+}
+
+/**
+ * Open a Sponsor Vault for your app through the registry. `config` is the vault's InstantiateMsg
+ * (snake_case: app_name, per_human, grant_secs, period: { secs, limit }, ...); its `admin` is
+ * ignored, the sender becomes the admin. `funds` (e.g. [{ denom: 'umec', amount: '5000000' }])
+ * become the vault's first deposit. Returns { vault, txHash }.
+ */
+export async function createVault({ client, sender, registry, config, label, funds = [], memo = '', net = TESTNET }) {
+  const msg = execMsg(sender, registry, { create_vault: { vault: config, label: label ?? null } }, funds)
+  // The vault is instantiated in a submessage, which can cost more than the simulation shows: 60% headroom.
+  let gas = 800_000
+  try { gas = Math.ceil((await client.simulate(sender, [msg], memo)) * 1.6) } catch (e) {
+    // A contract refusal is final; anything else (e.g. node cannot simulate) falls back to a fixed gas.
+    if (/execute wasm contract failed/i.test(String(e?.message))) throw e
+  }
+  const res = await client.signAndBroadcast(sender, [msg], minFee(gas, net), memo)
+  if (res.code) throw new Error(`CreateVault failed (code ${res.code}): ${res.rawLog || ''}`)
+  const vault = vaultFromEvents(res.events, registry)
+  if (!vault) throw new Error(`CreateVault ${res.transactionHash}: no vault address in the events`)
+  return { vault, txHash: res.transactionHash }
+}
+
+/**
+ * Which listed vaults would sponsor `user` right now. Returns the `eligible` offers
+ * ([{ vault, app_name, check }]). One page of vaults per call; pass `startAfter` / `limit` to page.
+ */
+export async function sponsorsFor({ registry, user, main, rest = TESTNET.rest, startAfter, limit, fetchImpl = fetch }) {
+  const data = await smartQuery({
+    contract: registry, rest, fetchImpl,
+    msg: { sponsors_for: { user, main: main || null, start_after: startAfter ?? null, limit: limit ?? null } },
+  })
+  return data?.eligible || []
+}
+
+/** A page of listed vaults: { total, vaults: [{ address, creator, app_name, code_id, created_at }] }. */
+export async function listVaults({ registry, rest = TESTNET.rest, startAfter, limit, fetchImpl = fetch }) {
+  return smartQuery({ contract: registry, rest, fetchImpl, msg: { vaults: { start_after: startAfter ?? null, limit: limit ?? null } } })
+}
