@@ -546,3 +546,33 @@ fetchEvidence().then((d) => {
   $('#vLink').href = explorer.contract(VAULT)
   pollVault(); loadEvidence(); pollGuestbook()
 })
+
+// ---------- entrance: when the live panel scrolls into view, tiles rise in turn and every number counts up from 0 ----------
+function countUpNode(el, d = 1300) {
+  if (!el) return
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = []
+  let x; while ((x = walker.nextNode())) if (/\d/.test(x.data)) nodes.push(x)
+  nodes.forEach((n) => countText(n, d))
+}
+function countText(n, d) {
+  const m = n.data.match(/[\d,]*\.?\d+/); if (!m) return
+  const raw = m[0], target = Number(raw.replace(/,/g, '')), dec = (raw.split('.')[1] || '').length, comma = raw.includes(',')
+  const pre = n.data.slice(0, m.index), post = n.data.slice(m.index + raw.length), t0 = performance.now()
+  const fmt = (v) => comma ? v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : v.toFixed(dec)
+  const step = (t) => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 4); n.data = pre + fmt(target * e) + post; if (k < 1) requestAnimationFrame(step) }
+  requestAnimationFrame(step)
+}
+;(() => {
+  const grid = document.querySelector('.live-grid'); if (!grid || reduced || !('IntersectionObserver' in window)) return
+  let played = false
+  const play = () => {
+    if (played || !live.loaded) return
+    played = true
+    grid.querySelectorAll('.tile').forEach((t, i) => { t.style.animation = 'none'; void t.offsetWidth; t.style.animation = `rise .7s cubic-bezier(.2,.9,.25,1.15) ${i * 90}ms both` })
+    const g = $('#vGauge'), w = g.style.width; g.style.transition = 'none'; g.style.width = '0%'; void g.offsetWidth; g.style.transition = 'width 1.6s cubic-bezier(.2,.8,.2,1) .3s'; g.style.width = w
+    const bal = $('#vBal'), v = Number(bal.dataset.v || 0); bal.dataset.v = 0; countTo(bal, v)
+    ;['vHumans', 'vPer', 'vSecs', 'vCommitted'].forEach((id, i) => setTimeout(() => countUpNode(document.getElementById(id)), 150 + i * 90))
+    setTimeout(() => countUpNode($('#vRunwayFoot')), 300)
+  }
+  new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { const wait = () => (live.loaded ? play() : setTimeout(wait, 200)); wait() } }), { threshold: 0.6 }).observe(grid)
+})()
