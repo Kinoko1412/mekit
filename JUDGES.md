@@ -13,7 +13,7 @@ Open the demo page, https://kinoko1412.github.io/mekit/ (or locally: `cd apps/si
 - press **"Already sponsored (our demo user)"**: the wallet that made the demo's first sponsored transaction is refused a second grant;
 - press **"Wallet with no ME ID"**: it answers *no ME ID*, in plain words, with what the app should tell the user;
 - scroll to **Claim your gas** (new in v5): paste an `me1…` address, or connect Meta Earth Wallet if you have it, and press **Check**. Our hosted relayer (a Cloudflare Worker at `relay.菇.tw` whose key holds 0 MEC) asks vault A's contract; if you are eligible, **Claim** has the relayer send `Sponsor` for you and the page then shows your grant **read live from the chain**. If you hold a verified ME ID, you can claim your own grant here. The demo button shows an already-claimed human and its live grant; the other shows a wallet with no ME ID being refused. (The relayer's real claim is evidence row `v5-web-relayer`.) Honest limit: your first fee-free transaction needs a wallet that can set a fee granter; whether Meta Earth Wallet can is unverified, and the SDK does it today;
-- scroll to **Registry** (new in v5): the three apps that opened their own vaults through the registry, each with its per-person budget and daily cap, and a box that asks the registry which vaults would pay for any wallet;
+- scroll to **Registry** (new in v5): the three demo vaults opened through the registry (all by our own test key, standing in for three apps), each with its per-person budget and daily cap, and a box that asks the registry which vaults would pay for any wallet;
 - scroll to **Guestbook**: the first sponsored signature, from a wallet with 0 spendable MEC (its only MEC is 1 MEC staked when its testnet ME ID was issued, which cannot pay fees); the chain records the fee as spent from the vault.
 
 ## 2. Re-check every on-chain claim (1 minute)
@@ -43,7 +43,7 @@ Vault code `224` (upload `EEC322BF782AF5F29611B958442F5DD770654F766C4B09E8FA5107
 
 | Claim | Where to look |
 |---|---|
-| Any app opens its own vault in one transaction, and owns it | three apps did: `v5-open-vault-a` (`6E80D0593E0934E31AB239DABDF2C8723171B52A09A7A1E7044184523177E85A` → `me1kme5lzadka7esf3x6td3p3hqr6dh45efl534h7je6g9d3thslens2cxm30`), `v5-open-vault-b` (`1191B1FEA9ED0D0917D84781B64295ABFC842AAC74AC90693D304288C1674FB8` → `me1tfsuph62pxqr2q8pl8snh5hyfm8nqp0qcsltwzx6r4fewa43wdaqnlherk`), `v5-open-vault-c` (`C6C1F33B4B00C8FAE63CBC349FE96BA5DAC8E25C9EE01519B12311B9DEBE9D47` → `me1luqzw53l2rarrfjzqy9ufmdm5f5wzdzk4zwe62zgymf45h5p7xfsf75qmn`): event `vault_listed` |
+| Any app opens its own vault in one transaction, and owns it | three demo vaults, all opened by our test key: `v5-open-vault-a` (`6E80D0593E0934E31AB239DABDF2C8723171B52A09A7A1E7044184523177E85A` → `me1kme5lzadka7esf3x6td3p3hqr6dh45efl534h7je6g9d3thslens2cxm30`), `v5-open-vault-b` (`1191B1FEA9ED0D0917D84781B64295ABFC842AAC74AC90693D304288C1674FB8` → `me1tfsuph62pxqr2q8pl8snh5hyfm8nqp0qcsltwzx6r4fewa43wdaqnlherk`), `v5-open-vault-c` (`C6C1F33B4B00C8FAE63CBC349FE96BA5DAC8E25C9EE01519B12311B9DEBE9D47` → `me1luqzw53l2rarrfjzqy9ufmdm5f5wzdzk4zwe62zgymf45h5p7xfsf75qmn`): event `vault_listed` |
 | The registry tells a wallet which vaults would pay for it | the `sponsors_for` query below, on `me1wwtnj3383z8ea8yjjfrjenmakuklew9xyfg0d2yv485u0a8d720qxgqrzg` |
 | A capped grant is a native `PeriodicAllowance` | `v5-sponsor-capped-c` (`A1379C04B725DA2E45F1CB654E8476CE301A337CAD1F42DD79B57A0D588754F5`): `set_feegrant`, granter = `me1luqzw53l2rarrfjzqy9ufmdm5f5wzdzk4zwe62zgymf45h5p7xfsf75qmn`; the allowance query below shows `AllowedMsgAllowance` → `PeriodicAllowance` |
 | Under the daily cap, the user still pays nothing | `v5-capped-tx1`, `v5-capped-tx2` (`50D0CF95033C85FE84468EA492B0A553583C6C7898C58C973D3F5F83384E4B5F`, `F3E949EDA7D2EDC9A9FD09AA989AB5E192EAD82404C3119950388530F68E0AC0`): fee granter = `me1luqzw53l2rarrfjzqy9ufmdm5f5wzdzk4zwe62zgymf45h5p7xfsf75qmn` |
@@ -55,7 +55,7 @@ One honest note: a first attempt on vault B drew the fees from the capped allowa
 No keys, no install (Node 18+):
 
 ```bash
-# which listed vaults would still sponsor this wallet (B and C already did, so only A answers); swap sponsors_for for {"vaults":{}} to list them all
+# which listed vaults would still sponsor this wallet. Today it answers {"eligible":[],"asked":3}: our demo user has already claimed from A, B and C (A via the web relayer, row v5-web-relayer), and one grant per human per vault is the point. Put any other me1 address in `user` to see the answer for that wallet; swap sponsors_for for {"vaults":{}} to list all three vaults
 node -e "fetch('https://beta-hub-1317.explorer-testnet.me/cosmwasm/wasm/v1/contract/me1wwtnj3383z8ea8yjjfrjenmakuklew9xyfg0d2yv485u0a8d720qxgqrzg/smart/'+encodeURIComponent(btoa(JSON.stringify({sponsors_for:{user:'me1e20f9ssru0jqfkyjpv2qhfzqkmadds8wd7ddeg'}})))).then(r=>r.json()).then(j=>console.log(JSON.stringify(j.data,null,1)))"
 
 # the capped grant as the chain stores it
@@ -89,6 +89,9 @@ Optional per-period cap: with `period: { secs, limit }` the vault wraps each gra
 - **Uses standard Cosmos plumbing**: `x/feegrant` allowances work with any CosmJS signer by setting `fee.granter`. No custom wallet is needed.
 
 ## Honest limits
+
+- **Testnet ME IDs are not real KYC.** On ME testnet, ME IDs come from the faucet without a real identity check. The contract reads them through the same chain query it would use on mainnet, where the ME ID behind it is a real KYC result. "Verified human" in this repo means "holds an active testnet ME ID at the required KYC level".
+- **Demo grants expire.** Grants last 7 days: the demo user's grants from the v4 vault and vault A expire on 2026-12-26 and 2026-12-27 (UTC). After that, the live page shows "no live allowance" for that wallet, which is the expiry rule working; every transaction in `evidence/testnet.json` stays verifiable forever.
 
 - Whether the ME Pass mini-app bridge (`sendAuthSign`) can spend a vault grant is not verified yet.
 - One grant per human **per vault**: each app pays for its own users by design.

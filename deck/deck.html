@@ -91,6 +91,17 @@
   .nv-down::after { content: ""; position: absolute; left: -10px; bottom: 2px; border-top: 12px solid var(--blue); border-left: 8px solid transparent; border-right: 8px solid transparent; }
   .nv-zero { margin-left: auto; font-family: "Cascadia Code", "Consolas", monospace; font-size: 22px; font-weight: 700; color: var(--blue); background: var(--blue-soft); border-radius: 999px; padding: 6px 14px; white-space: nowrap; }
   .nv-limit { margin-top: 26px; display: flex; align-items: center; gap: 18px; font-size: 25px; color: var(--muted); }
+  /* alternatives comparison */
+  table.cmp { margin-top: 40px; font-size: 24px; line-height: 1.38; background: #fff; border: 2px solid var(--line); border-radius: 28px; border-collapse: separate; border-spacing: 0; overflow: hidden; }
+  table.cmp th { padding: 16px 20px; background: var(--paper); font-size: 20px; }
+  table.cmp td { padding: 22px 20px; vertical-align: top; color: var(--muted); }
+  table.cmp td b { color: var(--ink); font-size: 26px; }
+  table.cmp .pill { font-size: 20px; padding: 4px 14px; margin-right: 6px; }
+  table.cmp tr.me td { background: var(--mint-soft); color: var(--ink); border-bottom: 0; }
+  table.cmp tr.me .pill { background: #fff; }
+  table.cmp tr.me td:first-child { box-shadow: inset 8px 0 0 var(--mint); }
+  table.cmp code { font-size: 21px; }
+  .cmp-note { margin-top: 20px; font-size: 22px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -173,7 +184,22 @@
   <div class="foot"><span>5</span><span>packages/sponsor</span></div>
 </section>
 
-<!-- 6 proof -->
+<!-- 6 alternatives -->
+<section class="slide" style="padding-top:80px">
+  <div class="kicker">Why this design</div>
+  <h2 style="font-size:60px;max-width:1660px">Why not the usual ways to pay a new user's gas?</h2>
+  <table class="cmp">
+    <tr><th style="width:17%">Approach</th><th style="width:26%">Stops bots?</th><th style="width:20%">Who holds the money</th><th style="width:21%">Infrastructure</th><th style="width:16%">Who enforces the cap</th></tr>
+    <tr><td><b>Per-wallet faucet / airdrop</b></td><td><span class="pill no">no</span> Every new wallet qualifies; 1,000 scripted wallets drain the budget.</td><td>The app's funding wallet</td><td>A faucet service</td><td>The app's own rate limits</td></tr>
+    <tr><td><b>App-held hot wallet pays fees</b></td><td><span class="pill wait">app's job</span> Any sybil check is the app's own code.</td><td>A funded key on the app's server: stolen key, all gone</td><td>Every user tx goes through the app's server</td><td>The app's server code</td></tr>
+    <tr><td><b>ERC-4337 paymaster</b></td><td><span class="pill wait">app's job</span> The paymaster still has to decide who is human.</td><td>A deposit for the paymaster contract</td><td>EVM bundler + EntryPoint: not available to CosmWasm contracts on ME</td><td>The paymaster's own logic</td></tr>
+    <tr class="me"><td><b>MEkit Sponsor</b></td><td><span class="pill ok">yes</span> One grant per ME ID, checked inside the contract.</td><td>The vault contract, not a server. Reserved funds can't be withdrawn.</td><td>Native <code>x/feegrant</code>: the wallet just sets <code>fee.granter</code></td><td>The chain: per-day cap via native <code>Periodic&shy;Allowance</code></td></tr>
+  </table>
+  <p class="cmp-note">"One per human" is as strong as ME ID itself; the wallet must let the app set <code>fee.granter</code> (see limits).</p>
+  <div class="foot"><span>6</span><span>MEkit Sponsor</span></div>
+</section>
+
+<!-- 7 proof -->
 <section class="slide">
   <div class="kicker">Don't trust us: re-check it</div>
   <h2>Live on ME testnet. One command re-verifies all 39 claims.</h2>
@@ -187,10 +213,10 @@
   </table>
   <pre style="margin-top:30px;font-size:26px;padding:26px 44px">$ node evidence/verify.mjs   <span class="c"># no keys, no install</span>
 <span class="k">all claims hold</span></pre>
-  <div class="foot"><span>6</span><span>docs/VERIFIED.md · CI runs the same check</span></div>
+  <div class="foot"><span>7</span><span>docs/VERIFIED.md · CI runs the same check</span></div>
 </section>
 
-<!-- 7 built & reviewed -->
+<!-- 8 built & reviewed -->
 <section class="slide">
   <div class="kicker">Engineering</div>
   <h2>Built, attacked, fixed, re-verified.</h2>
@@ -201,10 +227,10 @@
     <div class="card"><div class="num" style="color:var(--coral)">1</div><p>bug the chain itself caught: wasmd hides error text from contracts. Our verify script failed, we fixed it, on record.</p></div>
   </div>
   <p class="lead">Rust 1.81 + wasm-opt for wasmvm 1.4; no floats; CI builds, tests and re-checks the chain on every push.</p>
-  <div class="foot"><span>7</span><span>MEkit Sponsor</span></div>
+  <div class="foot"><span>8</span><span>MEkit Sponsor</span></div>
 </section>
 
-<!-- 8 limits & next -->
+<!-- 9 limits & next -->
 <section class="slide">
   <div class="kicker">Honest limits · next</div>
   <h2>What we have not proven yet.</h2>
@@ -212,10 +238,10 @@
     <div class="card"><h3>Limits</h3><p>• The user's wallet must let the app set <code>fee.granter</code>. CosmJS can. The ME Pass bridge has a <code>feePayer</code> field; whether it spends a vault grant is unverified.<br>• "One per human" is as strong as ME ID itself.<br>• One grant per human <i>per vault</i>, by design: each app pays for its own users.<br>• Testnet only.</p></div>
     <div class="card"><h3>Next</h3><p>• <b style="color:#0b7a52">Done in v5:</b> per-day caps (periodic allowances) and a Registry where any app opens its own vault (next slide).<br>• Verify fee-granter support in Meta Earth Wallet.<br>• ME Pass mini-app path once developer access is granted.<br>• Mainnet deployment with an audited build.</p></div>
   </div>
-  <div class="foot"><span>8</span><span>MEkit Sponsor</span></div>
+  <div class="foot"><span>9</span><span>MEkit Sponsor</span></div>
 </section>
 
-<!-- 9 new in v5: registry · per-day cap · web relayer -->
+<!-- 10 new in v5: registry · per-day cap · web relayer -->
 <section class="slide" style="padding-top:80px">
   <div class="kicker">New · live on ME testnet</div>
   <h2 style="font-size:62px;max-width:1660px">Any app opens its own vault.<br>Per-day caps. Claim on the web.</h2>
@@ -257,10 +283,10 @@
     </div>
   </div>
   <div class="nv-limit"><span class="pill wait">not yet verified</span>Wallet-side fee-granter support (Meta Earth Wallet) is not yet verified.</div>
-  <div class="foot"><span>9</span><span>evidence: v5-open-vault-a · b · c · v5-sponsor-capped-c · v5-capped-tx1 · tx2 · v5-relayer-grant · v5-web-relayer</span></div>
+  <div class="foot"><span>10</span><span>evidence: v5-open-vault-a · b · c · v5-sponsor-capped-c · v5-capped-tx1 · tx2 · v5-relayer-grant · v5-web-relayer</span></div>
 </section>
 
-<!-- 10 close -->
+<!-- 11 close -->
 <section class="slide dark" style="justify-content:center">
   <div class="kicker">MEkit Sponsor</div>
   <h1 style="font-size:110px">One verified human.<br>One first step, paid.</h1>

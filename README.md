@@ -23,7 +23,7 @@ Terms: a **fee grant** is Cosmos' built-in way for one account to pay another ac
 - **Optional per-period cap.** `period: { secs, limit }` wraps the grant in the native `PeriodicAllowance`, so a script or a stolen key can spend at most `limit` per period instead of the whole per-person budget at once. The chain enforces it, not the app.
 - **Any app, one transaction.** The Sponsor Registry contract opens a vault for any app in one `CreateVault` call (the caller owns it) and answers "which vaults would sponsor this wallet?" with one query.
 
-> Status: working on ME testnet (`mechain_400-1`). See [JUDGES.md](JUDGES.md) for a 5-minute check and [docs/VERIFIED.md](docs/VERIFIED.md) for every on-chain transaction. The Sponsor Registry (`me1wwtnj3383z8ea8yjjfrjenmakuklew9xyfg0d2yv485u0a8d720qxgqrzg`) and the per-period cap are unit-tested and ran on testnet: three apps opened their own vaults, and a capped vault paid for two transactions and the chain refused the third the same day.
+> Status: working on ME testnet (`mechain_400-1`). See [JUDGES.md](JUDGES.md) for a 5-minute check and [docs/VERIFIED.md](docs/VERIFIED.md) for every on-chain transaction. The Sponsor Registry (`me1wwtnj3383z8ea8yjjfrjenmakuklew9xyfg0d2yv485u0a8d720qxgqrzg`) and the per-period cap are unit-tested and ran on testnet: three demo vaults (all opened by our own test key, standing in for three apps) were opened through it, and a capped vault paid for two transactions and the chain refused the third the same day.
 
 ## What's in the repo
 
@@ -57,7 +57,7 @@ Instantiate options: `app_name`, `per_human` (umec), `grant_secs` (default 7 day
 
 That is 0.002 MEC per person for a week, at most 0.00025 MEC of it per day (about two transactions at the 0.0001 MEC minimum fee). `secs` must be between 60 and `grant_secs`; `limit` must be above 0 and at most `per_human`. The admin can change or remove the cap for future grants with `update_config { period }` / `update_config { clear_period: true }`; grants already issued keep the cap they were given.
 
-**Install the SDK** (not on npm yet): `npm install ./path/to/mekit/packages/sponsor`, or from git with `npm install "github:Kinoko1412/mekit#path:packages/sponsor"`.
+**Install the SDK** (not on npm yet): `git clone https://github.com/Kinoko1412/mekit && npm install ./mekit/packages/sponsor`.
 
 **2. Run the relayer** (pays the 10,000 umec = 0.0001 MEC minimum fee per `Sponsor` call; it never touches the deposit):
 
@@ -133,10 +133,12 @@ Sponsor Registry:
 
 ## Honest limits
 
+- Testnet ME IDs come from the faucet without real KYC. The contract reads them with the same chain query it would use on mainnet, where the ME ID is a real KYC result.
+
 - The user's wallet must let the app set `fee.granter`. CosmJS-based wallets and signers can. Whether the ME Pass mini-app bridge (`sendAuthSign`, which documents a `feePayer` field) can use a vault grant is **not verified yet**.
 - ME ID is checked through the Stargate query ME Hub whitelists for contracts (`/metaearth.did.Query/Did`). Sub-accounts are resolved by passing the main account, which the contract then checks against the chain, because the sub-account lookup is not on the whitelist.
 - One grant per human **per vault**. Two different apps can each sponsor the same person once. That is intended: each app pays for its own users.
-- The admin is trusted for operations: it can pause the vault, change settings for future grants and withdraw unreserved funds. It cannot take money reserved for active grants.
+- The admin is trusted for operations: it can pause the vault, change settings for future grants and withdraw unreserved funds. The vault's own `withdraw` cannot touch money reserved for active grants. That guarantee holds only while the code stays the same: whoever holds the vault's **wasm admin** can migrate it to new code. Our testnet vaults still have a wasm admin (our test key); an app that wants the guarantee to be absolute clears it with `MsgClearAdmin` after `CreateVault`.
 - A grant reserves the full per-person budget until it expires or is pruned, even if the user spends only part of it. That is conservative by design.
 - "One per human" is only as strong as ME ID itself: whether one person can hold two ME IDs, and what each KYC level requires, is up to ME Network. The vault lets each app choose its minimum KYC level.
 - The registry lists any vault opened through it; a listing is not an endorsement of the app. `sponsors_for` checks one page of vaults per call, so a wallet's full answer can take several calls once many vaults are listed.
