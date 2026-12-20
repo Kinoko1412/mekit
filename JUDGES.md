@@ -1,12 +1,12 @@
 # For judges: check this project in 5 minutes
 
-Repo: https://github.com/Kinoko1412/mekit
+Repo: https://github.com/Kinoko1412/mekit · Live demo: https://kinoko1412.github.io/mekit/
 
 **One sentence:** an app deposits MEC into a contract; the contract checks a new user's ME ID on chain and gives them a native fee grant, **one per verified human**, so their first transactions cost them nothing and bots can't farm the budget.
 
 ## 1. See it live (no wallet, 1 minute)
 
-Open the demo page (`cd apps/site && node build.mjs && npx serve dist`; it reads the live chain, no wallet needed) and:
+Open the demo page, https://kinoko1412.github.io/mekit/ (or locally: `cd apps/site && node build.mjs && npx serve dist`; it reads the live chain, no wallet needed) and:
 
 - watch the **live vault panel**: balance, people sponsored, budget per person, all read from the chain every few seconds;
 - press **"Try a verified ME ID"**: the contract's own `check` query answers *eligible*, with the masked ME ID and KYC level;
