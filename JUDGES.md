@@ -12,6 +12,8 @@ Open the demo page, https://kinoko1412.github.io/mekit/ (or locally: `cd apps/si
 - press **"Try a verified ME ID"**: the contract's own `check` query answers *eligible*, with the masked ME ID and KYC level;
 - press **"Already sponsored (our demo user)"**: the wallet that made the demo's first sponsored transaction is refused a second grant;
 - press **"Wallet with no ME ID"**: it answers *no ME ID*, in plain words, with what the app should tell the user;
+- scroll to **Claim your gas** (new in v5): paste an `me1…` address, or connect Meta Earth Wallet if you have it, and press **Check**. Our hosted relayer (a Cloudflare Worker at `relay.菇.tw` whose key holds 0 MEC) asks vault A's contract; if you are eligible, **Claim** has the relayer send `Sponsor` for you and the page then shows your grant **read live from the chain**. If you hold a verified ME ID, you can claim your own grant here. The demo button shows an already-claimed human and its live grant; the other shows a wallet with no ME ID being refused. (The relayer's real claim is evidence row `v5-web-relayer`.) Honest limit: your first fee-free transaction needs a wallet that can set a fee granter; whether Meta Earth Wallet can is unverified, and the SDK does it today;
+- scroll to **Registry** (new in v5): the three apps that opened their own vaults through the registry, each with its per-person budget and daily cap, and a box that asks the registry which vaults would pay for any wallet;
 - scroll to **Guestbook**: the first sponsored signature, from a wallet with 0 spendable MEC (its only MEC is 1 MEC staked when its testnet ME ID was issued, which cannot pay fees); the chain records the fee as spent from the vault.
 
 ## 2. Re-check every on-chain claim (1 minute)
