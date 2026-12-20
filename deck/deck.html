@@ -261,7 +261,7 @@
 </section>
 
 <!-- 4 rules -->
-<section class="slide" data-notes="Enforced on chain, not by our server. Every rule lives in one contract function, eligibility() in contracts/sponsor-vault/src/contract.rs. | 1 WHO — Real, active human: ME ID looked up inside the contract via the Stargate query ME whitelists. Sub-accounts are checked against their main account. | 2 HOW OFTEN — Once, ever: Grants are keyed by ME ID. Expired or revoked grants never come back; a wallet can't switch ME IDs. | 3 HOW MUCH — Never over-promised: The vault counts every active grant before a new one. The admin can't withdraw money promised to users. | 4 WHO MAY ASK — App's relayer only: Or the user themselves. Strangers can't spend someone else's one grant. | 5 WHAT FOR — Contract calls only: Allow-list on the grant itself. It can't be emptied into &quot;pay for anything&quot;, bank sends included. | 6 CLEANUP — Anyone can prune: Expired grants free their budget; switched-off ME IDs lose theirs. A lookup it can't read is refused, never waved through.">
+<section class="slide" data-notes="Enforced on chain, not by our server. Every rule lives in one contract function, eligibility() in contracts/sponsor-vault/src/contract.rs. | 1 WHO — Real, active human: ME ID looked up inside the contract via the Stargate query ME whitelists. Sub-accounts are checked against their main account. | 2 HOW OFTEN — Once, ever: Grants are keyed by ME ID. Expired or revoked grants never come back; a wallet can't switch ME IDs. | 3 HOW MUCH — Never over-promised: The vault counts every active grant before a new one. withdraw can't touch money promised to users (the holder of the wasm admin can still migrate the contract; see README and the site FAQ). | 4 WHO MAY ASK — App's relayer only: Or the user themselves. Strangers can't spend someone else's one grant. | 5 WHAT FOR — Contract calls only: Allow-list on the grant itself. It can't be emptied into &quot;pay for anything&quot;, bank sends included. | 6 CLEANUP — Anyone can prune: Expired grants free their budget; switched-off ME IDs lose theirs. A lookup it can't read is refused, never waved through.">
   <div class="kicker">Enforced on chain, not by our server</div>
   <h2>Every rule lives in one contract function.</h2>
   <div class="hub">
@@ -274,7 +274,7 @@
     <div class="hub-col">
       <div class="row"><div class="ic m n">1</div><div><h3>Real, active human</h3><p>ME ID checked in-contract</p></div></div>
       <div class="row"><div class="ic m n">2</div><div><h3>Once, ever</h3><p>Keyed by ME ID</p></div></div>
-      <div class="row"><div class="ic m n">3</div><div><h3>Never over-promised</h3><p>Admin can't withdraw promised funds</p></div></div>
+      <div class="row"><div class="ic m n">3</div><div><h3>Never over-promised</h3><p><code>withdraw</code> can't touch promised funds</p></div></div>
     </div>
     <div class="hub-mid"><div class="hub-core"><code>eligibility()</code><span>one function,<br>six rules</span></div></div>
     <div class="hub-col">
@@ -376,7 +376,7 @@
 </section>
 
 <!-- 9 new in v5: per-day cap (registry + web relayer as side cards) -->
-<section class="slide" data-notes="New, live on ME testnet: any app opens its own vault; per-day caps; claim on the web. MAIN: Per-day cap, chain-enforced: vault C, one human, today, 0.00025 MEC / day. tx 1 ✓ and tx 2 ✓ are 2 free transactions with fee granter = vault C; tx 3 ✗ hits the cap and is refused with &quot;period limit: fee limit exceeded&quot;, the chain's own words. SIDE 1: One tx, own vault: the Sponsor Registry holds 3 apps · 3 vaults — A (∞ no cap), B (daily cap), C (daily cap). sponsors_for(wallet) answers &quot;who would pay for this wallet?&quot; live. SIDE 2: Claim on the web: hosted relayer on a Cloudflare Worker whose key holds 0 MEC; its own fee is paid by an admin fee grant; grant from vault A issued to the demo user, on chain. Not yet verified: wallet-side fee-granter support (Meta Earth Wallet). Evidence: v5-open-vault-a · b · c · v5-sponsor-capped-c · v5-capped-tx1 · tx2 · v5-relayer-grant · v5-web-relayer.">
+<section class="slide" data-notes="New, live on ME testnet: any app opens its own vault; per-day caps; claim on the web. MAIN: Per-day cap, chain-enforced: vault C, one human, today, 0.00025 MEC / day. tx 1 ✓ and tx 2 ✓ are 2 free transactions with fee granter = vault C; tx 3 ✗ hits the cap and is refused with &quot;period limit: fee limit exceeded&quot;, the chain's own words. SIDE 1: One tx, own vault: the Sponsor Registry holds 3 demo vaults, all opened with our test key — A (one-time grant), B (daily cap), C (daily cap). sponsors_for(wallet) answers &quot;who would pay for this wallet?&quot; live. SIDE 2: Claim on the web: hosted relayer on a Cloudflare Worker whose key holds 0 MEC; its own fee is paid by an admin fee grant; grant from vault A issued to the demo user, on chain. Not yet verified: wallet-side fee-granter support (Meta Earth Wallet). Evidence: v5-open-vault-a · b · c · v5-sponsor-capped-c · v5-capped-tx1 · tx2 · v5-relayer-grant · v5-web-relayer.">
   <div class="kicker">New · live on ME testnet</div>
   <h2>Per-day caps, enforced by the chain.</h2>
   <div class="v5">
@@ -399,7 +399,7 @@
           <div class="v" style="--c:var(--amber);--cs:var(--amber-soft);--ct:#9a5f06">B<span>daily cap</span></div>
           <div class="v" style="--c:var(--amber);--cs:var(--amber-soft);--ct:#9a5f06">C<span>daily cap</span></div>
         </div>
-        <p>3 apps, 3 vaults · each opened in one tx</p></div>
+        <p>3 demo vaults (our test key), one tx each</p></div>
       <div class="row"><h3>Claim on the web</h3>
         <div class="mini"><span class="e">☁️</span><span class="bal0">relayer key: 0 MEC</span></div>
         <p>Its own fee is paid by an admin grant</p></div>
