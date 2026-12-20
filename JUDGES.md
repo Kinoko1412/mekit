@@ -16,6 +16,8 @@ Open the demo page, https://kinoko1412.github.io/mekit/ (or locally: `cd apps/si
 - scroll to **Registry** (new in v5): the three demo vaults opened through the registry (all by our own test key, standing in for three apps), each with its per-person budget and daily cap, and a box that asks the registry which vaults would pay for any wallet;
 - scroll to **Guestbook**: the first sponsored signature, from a wallet with 0 spendable MEC (its only MEC is 1 MEC staked when its testnet ME ID was issued, which cannot pay fees); the chain records the fee as spent from the vault.
 
+**Do it yourself, from a brand-new wallet (optional):** `cd packages/sponsor && npm install && node scripts/try-it.mjs`. It makes a fresh testnet key and asks vault A about it (the answer will be *no ME ID*). Get a testnet ME ID for the printed address, then run it again: our hosted relayer gets you a grant, and your first transaction (a guestbook signature) is paid by the vault while your MEC balance stays 0. Steps 2–3 run the same SDK calls as evidence rows `v5-web-relayer` and `v4-first-tx`; we have not run them end to end from a judge's fresh wallet, because that needs a new ME ID.
+
 ## 2. Re-check every on-chain claim (1 minute)
 
 ```bash
