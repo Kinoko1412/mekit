@@ -1,5 +1,9 @@
 # MEkit Sponsor
 
+![MEkit Sponsor live page](docs/img/site.jpg)
+
+Live page: https://kinoko1412.github.io/mekit/
+
 **Your users' first transactions, paid for by your app — once per verified human.**
 
 *For ME Network app developers.* Repo: https://github.com/Kinoko1412/mekit · Judges: start with [JUDGES.md](JUDGES.md) (5-minute check) · demo video `video/MEkit-Sponsor-demo.mp4` · deck [`deck/MEkit-Sponsor-deck.pdf`](deck/MEkit-Sponsor-deck.pdf) · live page: https://kinoko1412.github.io/mekit/ (no wallet needed; or run locally: `cd apps/site && node build.mjs && npx serve dist`).
