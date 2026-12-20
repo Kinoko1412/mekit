@@ -666,7 +666,7 @@ function claimFacts(r) {
 const contractSaid = (reason) => (reason ? `<p class="reason">Contract said: <code>${esc(reason)}</code></p>` : '')
 function alreadyClaimed(r) {
   return verdictCard({ tone: 'green', k: 'Already claimed', h: 'Already claimed — here is your live grant',
-    body: 'This ME ID already got its one grant from vault A. One grant per human, so it can\'t be claimed twice. The grant itself is live on chain: see the panel on the right.',
+    body: 'This ME ID already got its one grant from vault A. One grant per human, so it can\'t be claimed twice. The grant itself is live on chain: see the live grant panel.',
     next: '', facts: claimFacts(r), reason: contractSaid(r.reason) })
 }
 function setClaimable(on) {
