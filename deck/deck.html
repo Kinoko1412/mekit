@@ -12,285 +12,439 @@
     --muted: #5d6b80;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  @media print { body { background: none; } .slide:last-child { page-break-after: auto; } }
+  @media print {
+    body { background: none; }
+    .slide { break-inside: avoid; page-break-inside: avoid; }
+    .slide:last-child { page-break-after: auto; break-after: auto; }
+  }
   body { font-family: "Inter", "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #888; }
-  .slide { width: 1920px; height: 1080px; position: relative; overflow: hidden; background: var(--paper); padding: 90px 130px 110px; page-break-after: always; display: flex; flex-direction: column; }
+  .slide { width: 1920px; height: 1080px; position: relative; overflow: hidden; background: var(--paper); padding: 90px 130px 110px; page-break-after: always; break-after: page; display: flex; flex-direction: column; }
   .slide.dark { background: radial-gradient(1200px 700px at 85% 10%, #1d3a5c 0%, var(--ink) 60%); color: #fff; }
   .kicker { font-size: 26px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--mint); margin-bottom: 26px; }
   h1 { font-size: 96px; line-height: 1.04; font-weight: 800; letter-spacing: -.02em; }
-  h2 { font-size: 68px; line-height: 1.08; font-weight: 800; letter-spacing: -.015em; max-width: 1500px; }
+  h2 { font-size: 64px; line-height: 1.08; font-weight: 800; letter-spacing: -.015em; max-width: 1660px; white-space: nowrap; }
   p.lead { font-size: 36px; line-height: 1.45; color: var(--muted); max-width: 1400px; margin-top: 34px; }
   .dark p.lead { color: #b9c6d8; }
-  .foot { position: absolute; left: 130px; right: 130px; bottom: 34px; display: flex; justify-content: space-between; font-size: 22px; color: #8a97aa; }
+  .foot { position: absolute; left: 130px; right: 130px; bottom: 34px; display: flex; justify-content: space-between; gap: 40px; font-size: 24px; color: #8a97aa; }
   .dark .foot { color: #6f819b; }
-  .grid { display: grid; gap: 36px; margin-top: 60px; }
-  .card { background: #fff; border: 2px solid var(--line); border-radius: 28px; padding: 30px 38px; }
-  .card h3 { font-size: 38px; margin-bottom: 16px; }
-  .card p { font-size: 25px; line-height: 1.45; color: var(--muted); }
-  .num { font-size: 120px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
-  .pill { display: inline-block; font-size: 24px; font-weight: 700; padding: 10px 22px; border-radius: 999px; }
-  .ok { background: var(--mint-soft); color: #0b7a52; } .no { background: var(--coral-soft); color: #b23434; } .wait { background: var(--amber-soft); color: #9a5f06; }
+  .pill { display: inline-block; font-size: 24px; font-weight: 700; padding: 10px 22px; border-radius: 999px; white-space: nowrap; }
+  .ok { background: var(--mint-soft); color: #0b7a52; } .no { background: var(--coral-soft); color: #b23434; } .wait { background: var(--amber-soft); color: #9a5f06; } .info { background: var(--blue-soft); color: #2456b8; }
+  .neutral { background: #fff; border: 2px solid var(--line); color: var(--ink); }
   code, .mono { font-family: "Cascadia Code", "Consolas", monospace; }
   pre { font-family: "Cascadia Code", "Consolas", monospace; font-size: 27px; white-space: pre-wrap; line-height: 1.55; background: var(--ink); color: #dfe8f5; border-radius: 28px; padding: 48px 56px; }
-  pre .c { color: #7f93ad; } pre .k { color: #7fd8b4; } pre .s { color: #f4c27a; }
-  /* flow diagram */
-  .flow { display: flex; align-items: center; gap: 0; margin-top: 90px; }
-  .node { flex: 0 0 auto; width: 290px; min-height: 250px; border-radius: 30px; padding: 36px 22px; background: #fff; border: 3px solid var(--line); text-align: center; }
+  pre .c { color: #7f93ad; } pre .c2 { color: #8fe3bd; font-weight: 600; } pre .k { color: #7fd8b4; } pre .s { color: #f4c27a; }
+  .phone { width: 360px; height: 720px; border-radius: 56px; background: var(--ink2); padding: 22px; box-shadow: 0 24px 48px rgba(0,0,0,.22); }
+  .screen { width: 100%; height: 100%; border-radius: 40px; background: #fff; padding: 46px 30px; color: var(--ink); display: flex; flex-direction: column; gap: 22px; }
+  .bal { font-size: 64px; font-weight: 800; } .bal small { font-size: 26px; color: var(--muted); display: block; font-weight: 600; }
+  .btn { margin-top: auto; border-radius: 20px; padding: 24px 10px; text-align: center; font-size: 28px; font-weight: 700; white-space: nowrap; }
+  .btn.off { background: #e6eaf0; color: #8a95a6; } .btn.on { background: var(--mint); color: #fff; }
+  .claim { font-size: 28px; line-height: 1.4; color: var(--muted); }
+
+  /* shared card: icon/number + one title + one line */
+  .ic { flex: 0 0 auto; width: 96px; height: 96px; border-radius: 26px; display: grid; place-items: center; font-size: 50px; background: var(--paper); border: 2px solid var(--line); }
+  .ic.m { background: var(--mint-soft); border-color: #b5ebd5; } .ic.a { background: var(--amber-soft); border-color: #f6d9a8; }
+  .ic.c { background: var(--coral-soft); border-color: #f5bcbc; } .ic.b { background: var(--blue-soft); border-color: #c3d6fb; }
+  .ic.n { font-size: 44px; font-weight: 800; color: #0b7a52; }
+  .row { display: flex; align-items: center; gap: 30px; background: #fff; border: 2px solid var(--line); border-radius: 28px; padding: 26px 34px; }
+  .row h3 { font-size: 36px; line-height: 1.15; font-weight: 800; }
+  .row p { font-size: 27px; line-height: 1.3; color: var(--muted); margin-top: 6px; }
+
+  /* 1 title */
+  .after { border-radius: 20px; background: var(--mint-soft); padding: 18px 20px; font-size: 28px; font-weight: 800; color: #0b7a52; }
+  .after span { display: block; font-size: 24px; font-weight: 600; color: var(--muted); margin-top: 4px; }
+
+  /* 2 problem chain */
+  .prob { display: flex; gap: 80px; margin-top: 50px; align-items: flex-start; }
+  .prob .phone { height: 640px; }
+  .chain { flex: 1; height: 640px; display: flex; flex-direction: column; }
+  .chain .row { flex: 1; padding: 22px 36px; }
+  .chain .row h3 { font-size: 40px; }
+  .chain .row p { font-size: 29px; }
+  .chain .row.bad { border-color: #f1b3b3; }
+  .chain .down { flex: 0 0 44px; display: grid; place-items: center; }
+  .num-badge { flex: 0 0 auto; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; font-size: 36px; font-weight: 800; background: var(--ink); color: #fff; }
+  .row.bad .num-badge { background: var(--coral); }
+  .bots { display: flex; align-items: center; gap: 18px; margin-top: 10px; font-size: 36px; font-weight: 800; color: var(--ink); }
+  .bots .ar { color: var(--coral); font-weight: 800; }
+
+  /* 3 flow diagram */
+  .flow { display: flex; align-items: center; gap: 0; margin-top: 110px; }
+  .node { flex: 0 0 auto; width: 260px; height: 290px; display: flex; flex-direction: column; justify-content: center; align-items: center; border-radius: 30px; padding: 36px 20px; background: #fff; border: 3px solid var(--line); text-align: center; }
   .node .ico { font-size: 64px; margin-bottom: 14px; }
   .node b { display: block; font-size: 32px; margin-bottom: 8px; }
   .node span { font-size: 24px; color: var(--muted); line-height: 1.4; }
   .node.vault { border-color: var(--mint); box-shadow: 0 0 0 10px var(--mint-soft); }
-  .arrow { flex: 1; height: 6px; background: linear-gradient(90deg, var(--line), var(--mint)); position: relative; margin: 0 8px; }
+  .arrow { flex: 1; height: 6px; background: linear-gradient(90deg, var(--line), var(--mint)); position: relative; margin: 0 22px; }
   .arrow::after { content: ""; position: absolute; right: -4px; top: -11px; border-left: 22px solid var(--mint); border-top: 14px solid transparent; border-bottom: 14px solid transparent; }
-  .arrow em { position: absolute; bottom: 22px; left: 0; right: 0; line-height:1.2; text-align: center; font-style: normal; font-size: 22px; font-weight: 700; color: var(--muted); }
-  table { width: 100%; border-collapse: collapse; margin-top: 36px; font-size: 26px; }
-  td, th { text-align: left; padding: 14px 18px; border-bottom: 2px solid var(--line); vertical-align: middle; }
-  th { font-size: 22px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-  .phone { width: 360px; height: 720px; border-radius: 56px; background: var(--ink2); padding: 22px; box-shadow: 0 40px 80px rgba(0,0,0,.35); }
-  .screen { width: 100%; height: 100%; border-radius: 40px; background: #fff; padding: 46px 30px; color: var(--ink); display: flex; flex-direction: column; gap: 22px; }
-  .bal { font-size: 64px; font-weight: 800; } .bal small { font-size: 26px; color: var(--muted); display: block; font-weight: 600; }
-  .btn { margin-top: auto; border-radius: 20px; padding: 26px; text-align: center; font-size: 30px; font-weight: 700; }
-  .btn.off { background: #e6eaf0; color: #9aa5b5; } .btn.on { background: var(--mint); color: #fff; }
-  .claim { font-size: 28px; line-height: 1.4; color: var(--muted); }
-  /* v5 slide: registry · per-day cap · web relayer */
-  .nv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; margin-top: 44px; flex: 1; }
-  .nv-p { background: #fff; border: 2px solid var(--line); border-radius: 30px; padding: 30px 34px 32px; display: flex; flex-direction: column; position: relative; }
-  .nv-p::before { content: ""; position: absolute; left: 34px; right: 34px; top: 0; height: 6px; border-radius: 0 0 6px 6px; background: var(--acc); }
-  .nv-h { display: flex; align-items: center; gap: 16px; font-size: 29px; white-space: nowrap; font-weight: 800; margin-bottom: 26px; }
-  .nv-h i { font-style: normal; flex: 0 0 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-size: 26px; color: #fff; background: var(--acc); }
-  .nv-reg { margin: 0 auto; width: 270px; border-radius: 20px; background: var(--ink); color: #fff; text-align: center; padding: 16px 0; font-size: 26px; font-weight: 700; }
-  .nv-reg small { display: block; font-size: 20px; color: #7fd8b4; font-weight: 600; margin-top: 2px; }
-  .nv-vaults { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; position: relative; margin-top: 48px; }
-  .nv-vaults::before { content: ""; position: absolute; top: -26px; height: 26px; left: calc((100% - 36px) / 6 - 2px); right: calc((100% - 36px) / 6 - 2px); border: 4px solid #c7d2e1; border-bottom: 0; border-radius: 14px 14px 0 0; }
-  .nv-vaults::after { content: ""; position: absolute; top: -48px; height: 48px; left: calc(50% - 2px); width: 4px; background: #c7d2e1; }
-  .nv-v { border-radius: 20px; border: 3px solid var(--c); background: var(--cs); text-align: center; padding: 14px 6px 16px; }
-  .nv-v b { display: block; font-size: 40px; line-height: 1.1; color: var(--ink); }
-  .nv-v span { font-size: 20px; font-weight: 700; color: var(--ct); }
-  .nv-q { margin-top: auto; border-radius: 20px; background: var(--paper); border: 2px dashed var(--line); padding: 18px 20px; display: flex; align-items: center; gap: 14px; font-size: 22px; }
-  .nv-q code { font-size: 23px; font-weight: 700; color: var(--blue); }
-  .nv-q em { font-style: normal; color: var(--muted); }
-  .nv-cap { font-size: 22px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
-  .nv-cap span { white-space: nowrap; }
-  .nv-cap .mono { align-self: flex-start; background: var(--amber-soft); border-radius: 999px; padding: 4px 14px; }
-  .nv-bar { display: flex; height: 92px; border-radius: 22px; overflow: visible; position: relative; gap: 6px; }
-  .nv-seg { border-radius: 16px; display: grid; place-items: center; font-size: 24px; font-weight: 800; }
-  .nv-seg.paid { flex: 10; background: var(--mint); color: #fff; }
-  .nv-seg.left { flex: 5; background: repeating-linear-gradient(135deg, #eef2f7 0 10px, #e2e8f0 10px 20px); color: #8592a6; font-size: 20px; }
-  .nv-bar::after { content: ""; position: absolute; right: -8px; top: -10px; bottom: -10px; width: 5px; border-radius: 3px; background: var(--coral); }
-  .nv-over { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 30px; }
-  .nv-seg.over { position: relative; flex: 0 0 44%; height: 72px; background: var(--coral-soft); border: 3px dashed var(--coral); color: #b23434; }
-  .nv-seg.over::before { content: ""; position: absolute; right: -11px; top: -33px; height: 30px; border-left: 4px dotted var(--coral); }
-  .nv-quote { margin-top: auto; border-radius: 20px; background: var(--ink); color: #ffb4b4; padding: 20px 24px; font-family: "Cascadia Code", "Consolas", monospace; font-size: 25px; line-height: 1.35; }
-  .nv-quote small { display: block; font-family: "Inter", "Segoe UI", sans-serif; font-size: 20px; color: #8ea0b8; margin-top: 8px; }
-  .nv-step { display: flex; align-items: center; gap: 18px; border-radius: 20px; padding: 14px 18px; background: var(--paper); }
-  .nv-step .e { flex: 0 0 64px; height: 64px; border-radius: 18px; background: #fff; border: 2px solid var(--line); display: grid; place-items: center; font-size: 34px; }
-  .nv-step b { display: block; font-size: 25px; }
-  .nv-step span { font-size: 20px; color: var(--muted); }
-  .nv-step.done { background: var(--mint-soft); } .nv-step.done .e { border-color: var(--mint); }
-  .nv-down { flex: 1 1 30px; min-height: 30px; max-height: 70px; margin-left: 49px; border-left: 4px dotted var(--blue); position: relative; }
-  .nv-down::after { content: ""; position: absolute; left: -10px; bottom: 2px; border-top: 12px solid var(--blue); border-left: 8px solid transparent; border-right: 8px solid transparent; }
-  .nv-zero { margin-left: auto; font-family: "Cascadia Code", "Consolas", monospace; font-size: 22px; font-weight: 700; color: var(--blue); background: var(--blue-soft); border-radius: 999px; padding: 6px 14px; white-space: nowrap; }
-  .nv-limit { margin-top: 26px; display: flex; align-items: center; gap: 18px; font-size: 25px; color: var(--muted); }
-  /* alternatives comparison */
-  table.cmp { margin-top: 40px; font-size: 24px; line-height: 1.38; background: #fff; border: 2px solid var(--line); border-radius: 28px; border-collapse: separate; border-spacing: 0; overflow: hidden; }
-  table.cmp th { padding: 16px 20px; background: var(--paper); font-size: 20px; }
-  table.cmp td { padding: 22px 20px; vertical-align: top; color: var(--muted); }
-  table.cmp td b { color: var(--ink); font-size: 26px; }
-  table.cmp .pill { font-size: 20px; padding: 4px 14px; margin-right: 6px; }
-  table.cmp tr.me td { background: var(--mint-soft); color: var(--ink); border-bottom: 0; }
-  table.cmp tr.me .pill { background: #fff; }
-  table.cmp tr.me td:first-child { box-shadow: inset 8px 0 0 var(--mint); }
-  table.cmp code { font-size: 21px; }
-  .cmp-note { margin-top: 20px; font-size: 22px; color: var(--muted); }
+  .arrow em { position: absolute; bottom: 24px; left: 0; right: 0; line-height: 1.2; text-align: center; font-style: normal; font-size: 24px; font-weight: 700; color: var(--muted); }
+  .flowlink { position: relative; height: 110px; }
+  .flowlink::before { content: ""; position: absolute; left: calc(64.06% - 2px); top: 0; bottom: 0; border-left: 4px dashed #9fb0c6; }
+  .one { display: flex; align-items: center; gap: 34px; background: #fff; border: 2px solid var(--line); border-radius: 30px; padding: 30px 40px; }
+  .one-key { font-size: 40px; font-weight: 800; line-height: 1.15; flex: 0 0 420px; }
+  .wal { flex: 1; display: flex; align-items: center; gap: 20px; border-radius: 24px; padding: 20px 26px; font-size: 28px; font-weight: 700; }
+  .wal .e { font-size: 46px; }
+  .wal.yes { background: var(--mint-soft); } .wal.nope { background: var(--coral-soft); }
+  .wal span.s { display: block; white-space: nowrap; font-size: 24px; font-weight: 600; color: var(--muted); }
+  .wal .pill { margin-left: auto; background: #fff; }
+
+  /* 4 hub */
+  .hub { position: relative; flex: 1; display: grid; grid-template-columns: 1fr 300px 1fr; gap: 44px; margin-top: 40px; align-items: stretch; }
+  .hub > svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  .hub-col { display: flex; flex-direction: column; gap: 26px; position: relative; z-index: 1; }
+  .hub-col .row { flex: 1; padding: 22px 30px; gap: 26px; }
+  .hub-col .row h3 { font-size: 35px; }
+  .hub-col .row p { font-size: 25px; white-space: nowrap; }
+  .hub-mid { position: relative; z-index: 1; display: grid; place-items: center; }
+  .hub-core { width: 300px; height: 300px; border-radius: 50%; background: var(--ink); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; box-shadow: 0 0 0 16px var(--mint-soft), 0 0 0 19px #b5ebd5; }
+  .hub-core code { font-size: 32px; font-weight: 700; color: #7fd8b4; }
+  .hub-core span { font-size: 26px; color: #b9c6d8; margin-top: 10px; }
+
+  /* 5 code */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; margin-top: 60px; }
+  .step { display: flex; align-items: center; gap: 24px; background: #fff; border: 2px solid var(--line); border-radius: 26px; padding: 36px 32px; }
+  .step i { font-style: normal; flex: 0 0 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; font-size: 34px; font-weight: 800; color: #fff; background: var(--acc); }
+  .step b { display: block; font-size: 34px; }
+  .step span { font-size: 26px; color: var(--muted); }
+  .badge { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; font-family: "Inter", "Segoe UI", sans-serif; font-size: 26px; font-weight: 800; color: #fff; vertical-align: 2px; margin-right: 14px; }
+  .tags { display: flex; gap: 20px; margin-top: 48px; flex-wrap: wrap; align-items: center; }
+  .tags .pill { font-size: 28px; padding: 12px 26px; }
+
+  /* 6 matrix */
+  table.mx { width: 100%; margin-top: 50px; border-collapse: separate; border-spacing: 0; background: #fff; border: 2px solid var(--line); border-radius: 28px; overflow: hidden; font-size: 27px; }
+  table.mx th { text-align: left; padding: 20px 26px; background: var(--paper); font-size: 24px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); border-bottom: 2px solid var(--line); }
+  table.mx td { padding: 38px 26px; border-bottom: 2px solid var(--line); color: var(--muted); vertical-align: middle; line-height: 1.3; }
+  table.mx tr:last-child td { border-bottom: 0; }
+  table.mx td b { color: var(--ink); font-size: 30px; }
+  table.mx .pill { font-size: 26px; padding: 8px 20px; }
+  table.mx tr.me td { background: var(--mint-soft); color: var(--ink); font-weight: 700; }
+  table.mx tr.me td:first-child { box-shadow: inset 10px 0 0 var(--mint); }
+  table.mx tr.me .pill { background: #fff; }
+  table.mx code { font-size: 26px; }
+  .note { margin-top: auto; display: flex; align-items: center; gap: 20px; font-size: 30px; color: var(--ink); }
+
+  /* 7 proof */
+  .proof { flex: 1; display: grid; grid-template-columns: 560px 1fr; gap: 60px; margin-top: 44px; }
+  .big39 { display: flex; flex-direction: column; justify-content: flex-start; }
+  .big39 .n { font-size: 320px; font-weight: 800; line-height: .82; letter-spacing: -.04em; color: var(--mint); margin-top: 6px; }
+  .big39 .l { font-size: 38px; font-weight: 800; margin-top: 18px; }
+  .big39 .l small { display: block; font-size: 28px; font-weight: 600; color: var(--muted); margin-top: 4px; }
+  .big39 pre { margin-top: 44px; font-size: 28px; padding: 30px 36px; }
+  .checks { display: flex; flex-direction: column; gap: 16px; }
+  .chk { flex: 1; display: flex; align-items: center; gap: 26px; background: #fff; border: 2px solid var(--line); border-radius: 24px; padding: 12px 28px; }
+  .chk .mk { flex: 0 0 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; font-size: 34px; font-weight: 800; color: #fff; background: var(--mint); }
+  .chk b { display: block; font-size: 31px; line-height: 1.2; margin-bottom: 8px; }
+  .chk .pill { font-size: 24px; padding: 4px 16px; }
+
+  /* 8 engineering pipeline */
+  .pipe { flex: 1; display: flex; align-items: stretch; margin-top: 50px; }
+  .stage { flex: 1; background: #fff; border: 2px solid var(--line); border-radius: 30px; padding: 30px 36px 34px; display: flex; flex-direction: column; position: relative; }
+  .stage::before { content: ""; position: absolute; left: 36px; right: 36px; top: 0; height: 8px; border-radius: 0 0 8px 8px; background: var(--mint); }
+  .stage h3 { font-size: 30px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: #0b7a52; margin: 8px 0 18px; }
+  .stage .sts { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 20px; padding-top: 16px; }
+  .stat { display: flex; align-items: center; gap: 24px; }
+  .stat .num { min-width: 120px; font-size: 150px; font-weight: 800; letter-spacing: -.03em; line-height: 1; color: var(--mint); flex: 0 0 auto; }
+  .stat b { display: block; font-size: 32px; line-height: 1.2; }
+  .stat span { font-size: 26px; color: var(--muted); }
+  .stat.v { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .stat.v .num { font-size: 200px; min-width: 0; }
+  .pipe .go { flex: 0 0 76px; display: grid; place-items: center; }
+  .stack { display: flex; gap: 18px; margin-top: 34px; align-items: center; flex-wrap: wrap; }
+  .stack .pill { font-size: 26px; }
+
+  /* 9 v5: per-day cap */
+  .v5 { flex: 1; display: grid; grid-template-columns: 1.6fr 1fr; gap: 36px; margin-top: 44px; }
+  .cap { background: #fff; border: 2px solid var(--line); border-radius: 30px; padding: 34px 44px 36px; display: flex; flex-direction: column; position: relative; }
+  .cap::before, .side .row::before { content: ""; position: absolute; left: 44px; right: 44px; top: 0; height: 8px; border-radius: 0 0 8px 8px; background: var(--mint); }
+  .cap-h { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+  .cap-h b { font-size: 36px; font-weight: 800; }
+  .cap-h .mono { background: var(--amber-soft); border-radius: 999px; padding: 8px 20px; font-size: 28px; font-weight: 700; color: #9a5f06; white-space: nowrap; }
+  .bar { display: flex; align-items: stretch; height: 160px; gap: 10px; margin-top: 100px; }
+  .seg { border-radius: 20px; display: grid; place-items: center; font-size: 36px; font-weight: 800; }
+  .seg.paid { flex: 10; background: var(--mint); color: #fff; }
+  .seg.left { flex: 5; background: repeating-linear-gradient(135deg, #eef2f7 0 10px, #e2e8f0 10px 20px); color: #7d8a9e; font-size: 26px; }
+  .capline { flex: 0 0 6px; margin: -20px 14px; border-radius: 3px; background: var(--coral); position: relative; }
+  .capline::before { content: "cap"; position: absolute; top: -40px; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 800; color: #b23434; }
+  .seg.over { flex: 8; background: var(--coral-soft); border: 3px dashed var(--coral); color: #b23434; }
+  .bar-cap { display: flex; gap: 10px; margin-top: 20px; font-size: 28px; color: var(--muted); }
+  .bar-cap span:first-child { flex: 25; } .bar-cap span:last-child { flex: 0 0 auto; color: #b23434; font-weight: 700; }
+  .quote { margin-top: auto; border-radius: 22px; background: var(--ink); color: #ffb4b4; padding: 24px 30px; font-family: "Cascadia Code", "Consolas", monospace; font-size: 30px; line-height: 1.35; }
+  .quote small { display: block; font-family: "Inter", "Segoe UI", sans-serif; font-size: 25px; color: #a9b8cc; margin-top: 8px; }
+  .side { display: flex; flex-direction: column; gap: 28px; }
+  .side .row { position: relative; flex: 1; flex-direction: column; align-items: flex-start; justify-content: center; gap: 16px; padding: 30px 40px; }
+  .mini { display: flex; gap: 14px; align-items: center; }
+  .mini .v { width: 150px; white-space: nowrap; border-radius: 16px; border: 3px solid var(--c); background: var(--cs); text-align: center; padding: 8px 0 10px; font-size: 34px; font-weight: 800; line-height: 1.05; }
+  .mini .v span { display: block; font-size: 24px; font-weight: 700; color: var(--ct); }
+  .mini .e { font-size: 44px; }
+  .mini .bal0 { font-family: "Cascadia Code", "Consolas", monospace; font-size: 26px; font-weight: 700; color: #2456b8; background: var(--blue-soft); border-radius: 999px; padding: 8px 18px; white-space: nowrap; }
+  .side .row h3 { font-size: 36px; }
+  .side .row p { font-size: 28px; }
+  .disc { margin-top: 26px; display: flex; align-items: center; gap: 18px; font-size: 28px; color: var(--ink); }
+
+  /* 10 limits */
+  .lim { flex: 1; display: grid; grid-template-columns: 1.3fr 1fr; gap: 50px; margin-top: 40px; }
+  .lim-h { display: flex; align-items: center; gap: 20px; height: 48px; font-size: 30px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 20px; }
+  .lim-h .pill { text-transform: none; letter-spacing: 0; font-size: 24px; padding: 6px 18px; }
+  .lim-col { display: flex; flex-direction: column; }
+  .lim-col .rows { flex: 1; display: flex; flex-direction: column; gap: 20px; }
+  .lim-col .row { flex: 1; padding: 16px 28px; gap: 24px; }
+  .lim-col .row .ic { width: 80px; height: 80px; font-size: 42px; border-radius: 22px; }
+  .lim-col .row h3 { font-size: 32px; white-space: nowrap; }
+  .lim-col .row h3 code { font-size: .92em; }
+  .lim-col .row p { font-size: 26px; }
+  .lim-col .row .pill { margin-left: auto; font-size: 24px; padding: 8px 18px; }
+  .tl .dot { flex: 0 0 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 32px; font-weight: 800; border: 4px solid var(--mint); color: #0b7a52; background: #fff; }
+  .tl .row h3 { font-size: 34px; }
+  .tl .row p { font-size: 27px; }
+
+  /* 11 close */
+  .cta { margin-top: 56px; border-left: 10px solid var(--mint); padding: 8px 0 8px 40px; }
+  .cta .url { font-family: "Cascadia Code", "Consolas", monospace; font-size: 64px; font-weight: 700; color: #fff; letter-spacing: -.01em; }
+  .cta .sub { font-family: "Cascadia Code", "Consolas", monospace; font-size: 34px; color: #b9c6d8; margin-top: 18px; }
+  .cta .cmd { font-family: "Cascadia Code", "Consolas", monospace; font-size: 34px; color: #7fd8b4; margin-top: 10px; }
 </style>
 </head>
 <body>
 
 <!-- 1 title -->
-<section class="slide dark">
+<section class="slide dark" style="justify-content:center;padding-bottom:150px" data-notes="MEkit Sponsor: your users' first transactions, paid by your app, once per verified human. A CosmWasm vault + SDK + relayer, live on ME testnet, for ME Network app developers. github.com/Kinoko1412/mekit. The phone shows a new wallet with 0 MEC signing its first guestbook message; the fee is paid by the app's vault, and the user's balance stays 0 (0 → 0).">
   <div class="kicker">ME Network · HARBOR · Developer tooling</div>
   <h1>MEkit Sponsor</h1>
-  <p class="lead" style="font-size:46px;color:#e6eef8;max-width:1500px">Your users' first transactions, paid by your app.<br><b style="color:var(--mint)">Once per verified human.</b></p>
-  <div style="position:absolute;right:150px;top:240px;display:flex;gap:40px;align-items:center">
-    <div class="phone"><div class="screen"><div class="bal">0 MEC<small>new wallet</small></div><div class="claim">Guestbook · sign your first message</div><div class="btn on">Sign · fee paid by app ✓</div></div></div>
+  <p class="lead" style="font-size:46px;color:#e6eef8;max-width:1000px">Your users' first transactions, paid by your app.<br><b style="color:var(--mint)">Once per verified human.</b></p>
+  <div style="position:absolute;right:300px;top:200px">
+    <div class="phone" style="width:420px;height:640px;box-shadow:0 40px 80px rgba(0,0,0,.35)"><div class="screen" style="padding:50px 34px">
+      <div class="bal">0 MEC<small>new wallet</small></div>
+      <div class="claim">Guestbook · sign your first message</div>
+      <div class="after">✓ Signed<span>balance still 0 MEC</span></div>
+      <div class="btn on">Fee paid by app ✓</div>
+    </div></div>
   </div>
-  <div class="foot"><span>A CosmWasm vault + SDK + relayer, live on ME testnet</span><span>for ME Network app developers · github.com/Kinoko1412/mekit</span></div>
+  <div class="foot"><span>A CosmWasm vault + SDK + relayer, live on ME testnet</span><span>for ME Network app developers</span></div>
 </section>
 
 <!-- 2 problem -->
-<section class="slide">
+<section class="slide" data-notes="The problem, as one chain: a new user is stuck → the app would happily pay → but paying per wallet gets drained by bots. A new user's first screen is a dead end: a fresh wallet has 0 MEC; every action needs a fee and the user has none, so signing fails with insufficient fees. | Getting MEC first: Mainnet: an exchange account and a transfer. Testnet: email, code, slider, wait. A detour before the first click. | Apps would pay: A first transaction costs the app about 0.0001 MEC. The money isn't the problem. | The real problem: bots. Pay per wallet, and one script makes a thousand wallets and drains the budget. Per-wallet limits mean nothing when wallets are free.">
   <div class="kicker">The problem</div>
-  <h2>A new user's first screen is a dead end.</h2>
-  <div style="display:flex;gap:90px;margin-top:48px;align-items:flex-start">
-    <div class="phone" style="flex:0 0 auto"><div class="screen"><div class="bal">0 MEC<small>fresh wallet</small></div><div class="claim">Every action needs a fee.<br>The user has none.</div><div class="btn off">Sign · insufficient fees</div></div></div>
-    <div style="flex:1">
-      <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:0">
-        <div class="card"><h3>Getting MEC first</h3><p>Mainnet: an exchange account and a transfer. Testnet: email, code, slider, wait. A detour before the first click.</p></div>
-        <div class="card"><h3>Apps would pay</h3><p>A first transaction costs the app about 0.0001 MEC. The money isn't the problem.</p></div>
-        <div class="card" style="grid-column:span 2;border-color:var(--coral)"><h3 style="color:#b23434">The real problem: bots</h3><p>Pay per wallet, and one script makes a thousand wallets and drains the budget. Per-wallet limits mean nothing when wallets are free.</p></div>
-      </div>
+  <h2 style="font-size:60px">Users stuck → apps would pay → bots drain it.</h2>
+  <div class="prob">
+    <div class="phone" style="flex:0 0 auto"><div class="screen"><div class="bal">0 MEC<small>fresh wallet</small></div><div class="claim">Every action<br>needs a fee.<br>The user has none.</div><div class="btn off">Insufficient fees</div></div></div>
+    <div class="chain">
+      <div class="row"><div class="num-badge">1</div><div><h3>Stuck: get MEC first</h3><p>A detour before the first click.</p></div></div>
+      <div class="down"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M20 4V32M8 22l12 12 12-12" stroke="#8a97aa" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="row"><div class="num-badge">2</div><div><h3>Apps would pay</h3><p>~0.0001 MEC per first transaction.</p></div></div>
+      <div class="down"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M20 4V32M8 22l12 12 12-12" stroke="#8a97aa" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="row bad"><div class="num-badge">3</div><div><h3>Pay per wallet? Bots drain it.</h3><div class="bots"><span>1 script</span><span class="ar">→</span><span>1,000 wallets</span><span class="ar">→</span><span>budget gone</span></div></div></div>
     </div>
   </div>
   <div class="foot"><span>2</span><span>MEkit Sponsor</span></div>
 </section>
 
 <!-- 3 idea -->
-<section class="slide">
+<section class="slide" data-notes="ME Network already knows who is a verified human. Use it as the budget key. Flow: new wallet (0 MEC) → the app's relayer asks the Sponsor Vault (a CosmWasm contract funded by the app) → on-chain query to ME ID (active? KYC level? which wallets?) → x/feegrant fee grant (capped · expiring · contract calls only). One grant per ME ID, not per wallet. A second wallet of the same person, even the sub-account ME links to that ME ID, is refused by the contract.">
   <div class="kicker">The idea</div>
-  <h2>ME Network already knows who is a verified human. Use it as the budget key.</h2>
+  <h2 style="font-size:60px">Use the verified human (ME ID) as the budget key.</h2>
   <div class="flow">
     <div class="node"><div class="ico">👛</div><b>New wallet</b><span>0 MEC</span></div>
-    <div class="arrow"><em>relayer asks</em></div>
-    <div class="node vault"><div class="ico">🏦</div><b>Sponsor Vault</b><span>CosmWasm contract funded by the app</span></div>
-    <div class="arrow"><em>on-chain query</em></div>
+    <div class="arrow"><em>app's relayer<br>asks</em></div>
+    <div class="node vault"><div class="ico">🏦</div><b>Sponsor Vault</b><span>contract funded by the app</span></div>
+    <div class="arrow"><em>on-chain<br>query</em></div>
     <div class="node"><div class="ico">🪪</div><b>ME ID</b><span>active? KYC level? which wallets?</span></div>
     <div class="arrow"><em>x/feegrant</em></div>
     <div class="node"><div class="ico">✅</div><b>Fee grant</b><span>capped · expiring · contract calls only</span></div>
   </div>
-  <p class="lead" style="margin-top:80px"><b style="color:var(--ink)">One grant per ME ID, not per wallet.</b> A second wallet of the same person, even the sub-account ME links to that ME ID, is refused by the contract.</p>
+  <div class="flowlink"></div>
+  <div class="one">
+    <div class="one-key">One grant per ME ID,<br>not per wallet.</div>
+    <div class="wal yes"><span class="e">👛</span><div>1st wallet<span class="s">of this ME ID</span></div><span class="pill ok">grant ✓</span></div>
+    <div class="wal nope"><span class="e">👛</span><div>2nd wallet<span class="s">even the linked sub-account</span></div><span class="pill no">refused ✗</span></div>
+  </div>
   <div class="foot"><span>3</span><span>MEkit Sponsor</span></div>
 </section>
 
 <!-- 4 rules -->
-<section class="slide">
+<section class="slide" data-notes="Enforced on chain, not by our server. Every rule lives in one contract function, eligibility() in contracts/sponsor-vault/src/contract.rs. | 1 WHO — Real, active human: ME ID looked up inside the contract via the Stargate query ME whitelists. Sub-accounts are checked against their main account. | 2 HOW OFTEN — Once, ever: Grants are keyed by ME ID. Expired or revoked grants never come back; a wallet can't switch ME IDs. | 3 HOW MUCH — Never over-promised: The vault counts every active grant before a new one. The admin can't withdraw money promised to users. | 4 WHO MAY ASK — App's relayer only: Or the user themselves. Strangers can't spend someone else's one grant. | 5 WHAT FOR — Contract calls only: Allow-list on the grant itself. It can't be emptied into &quot;pay for anything&quot;, bank sends included. | 6 CLEANUP — Anyone can prune: Expired grants free their budget; switched-off ME IDs lose theirs. A lookup it can't read is refused, never waved through.">
   <div class="kicker">Enforced on chain, not by our server</div>
   <h2>Every rule lives in one contract function.</h2>
-  <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:28px;margin-top:44px">
-    <div class="card"><span class="pill ok">who</span><h3 style="margin-top:12px">Real, active human</h3><p>ME ID looked up inside the contract via the Stargate query ME whitelists. Sub-accounts are checked against their main account.</p></div>
-    <div class="card"><span class="pill ok">how often</span><h3 style="margin-top:12px">Once, ever</h3><p>Grants are keyed by ME ID. Expired or revoked grants never come back; a wallet can't switch ME IDs.</p></div>
-    <div class="card"><span class="pill ok">how much</span><h3 style="margin-top:12px">Never over-promised</h3><p>The vault counts every active grant before a new one. The admin can't withdraw money promised to users.</p></div>
-    <div class="card"><span class="pill wait">who may ask</span><h3 style="margin-top:12px">App's relayer only</h3><p>Or the user themselves. Strangers can't spend someone else's one grant.</p></div>
-    <div class="card"><span class="pill wait">what for</span><h3 style="margin-top:12px">Contract calls only</h3><p>Allow-list on the grant itself. It can't be emptied into "pay for anything", bank sends included.</p></div>
-    <div class="card"><span class="pill no">cleanup</span><h3 style="margin-top:12px">Anyone can prune</h3><p>Expired grants free their budget; switched-off ME IDs lose theirs. A lookup it can't read is refused, never waved through.</p></div>
+  <div class="hub">
+    <svg aria-hidden="true">
+      <g stroke="#b5c3d6" stroke-width="4" stroke-dasharray="12 10">
+        <line x1="38.3%" y1="15.5%" x2="50%" y2="50%"/><line x1="38.3%" y1="50%" x2="50%" y2="50%"/><line x1="38.3%" y1="84.5%" x2="50%" y2="50%"/>
+        <line x1="61.7%" y1="15.5%" x2="50%" y2="50%"/><line x1="61.7%" y1="50%" x2="50%" y2="50%"/><line x1="61.7%" y1="84.5%" x2="50%" y2="50%"/>
+      </g>
+    </svg>
+    <div class="hub-col">
+      <div class="row"><div class="ic m n">1</div><div><h3>Real, active human</h3><p>ME ID checked in-contract</p></div></div>
+      <div class="row"><div class="ic m n">2</div><div><h3>Once, ever</h3><p>Keyed by ME ID</p></div></div>
+      <div class="row"><div class="ic m n">3</div><div><h3>Never over-promised</h3><p>Admin can't withdraw promised funds</p></div></div>
+    </div>
+    <div class="hub-mid"><div class="hub-core"><code>eligibility()</code><span>one function,<br>six rules</span></div></div>
+    <div class="hub-col">
+      <div class="row"><div class="ic m n">4</div><div><h3>App's relayer only</h3><p>or the user themselves</p></div></div>
+      <div class="row"><div class="ic m n">5</div><div><h3>Contract calls only</h3><p>No bank sends</p></div></div>
+      <div class="row"><div class="ic m n">6</div><div><h3>Anyone can clean up</h3><p>Expired grants free their budget</p></div></div>
+    </div>
   </div>
   <div class="foot"><span>4</span><span>contracts/sponsor-vault/src/contract.rs · eligibility()</span></div>
 </section>
 
 <!-- 5 integrate -->
-<section class="slide">
+<section class="slide" data-notes="For developers: three calls. 1. checkEligibility({ vault, user }) is a free dry run: it tells you why not, in words the user can act on (ok | no_me_id | already_sponsored …). 2. If check.eligible, requestSponsor({ relayerUrl, user }): your relayer asks the vault; the vault checks ME ID and issues the grant. 3. sponsoredClient(signer, vault).execute(...): every execute() now has fee.granter = vault, so the user pays 0. Standard Cosmos x/feegrant: works with any CosmJS signer. No custom wallet, no custom chain module. Package: packages/sponsor.">
   <div class="kicker">For developers</div>
   <h2>Three calls.</h2>
-  <pre style="margin-top:56px"><span class="k">import</span> { checkEligibility, requestSponsor, sponsoredClient } <span class="k">from</span> <span class="s">'@mekit/sponsor'</span>
+  <div class="steps">
+    <div class="step" style="--acc:var(--blue)"><i>1</i><div><b>Check</b><span>free dry run, says why not</span></div></div>
+    <div class="step" style="--acc:var(--amber)"><i>2</i><div><b>Request</b><span>vault checks ME ID, grants</span></div></div>
+    <div class="step" style="--acc:var(--mint)"><i>3</i><div><b>Execute</b><span>the user pays 0</span></div></div>
+  </div>
+  <pre style="margin-top:44px;padding:50px 50px;line-height:1.9"><span class="k">import</span> { checkEligibility, requestSponsor, sponsoredClient } <span class="k">from</span> <span class="s">'@mekit/sponsor'</span>
 
-<span class="c">// 1. free dry run: tells you why not, in words the user can act on</span>
-<span class="k">const</span> check = <span class="k">await</span> checkEligibility({ vault, user })   <span class="c">// ok | no_me_id | already_sponsored …</span>
-
-<span class="c">// 2. your relayer asks the vault; the vault checks ME ID and issues the grant</span>
-<span class="k">if</span> (check.eligible) <span class="k">await</span> requestSponsor({ relayerUrl, user })
-
-<span class="c">// 3. every execute() now has fee.granter = vault: the user pays 0</span>
-<span class="k">await</span> (<span class="k">await</span> sponsoredClient(signer, vault)).execute(myContract, { sign: { message: <span class="s">'gm'</span> } })</pre>
-  <p class="lead">Standard Cosmos <code>x/feegrant</code>: works with any CosmJS signer. No custom wallet, no custom chain module.</p>
+<span class="badge" style="background:var(--blue)">1</span><span class="k">const</span> check = <span class="k">await</span> checkEligibility({ vault, user })   <span class="c2">// ok | no_me_id | already_sponsored …</span>
+<span class="badge" style="background:var(--amber)">2</span><span class="k">if</span> (check.eligible) <span class="k">await</span> requestSponsor({ relayerUrl, user })
+<span class="badge" style="background:var(--mint)">3</span><span class="k">await</span> (<span class="k">await</span> sponsoredClient(signer, vault)).execute(myContract, { sign: { message: <span class="s">'gm'</span> } })</pre>
+  <div class="tags"><span class="pill ok">Standard Cosmos <code>x/feegrant</code></span><span class="pill ok">any CosmJS signer</span><span class="pill ok">no custom wallet</span><span class="pill ok">no custom chain module</span></div>
   <div class="foot"><span>5</span><span>packages/sponsor</span></div>
 </section>
 
 <!-- 6 alternatives -->
-<section class="slide" style="padding-top:80px">
+<section class="slide" data-notes="Why not the usual ways to pay a new user's gas? | Per-wallet faucet / airdrop — Stops bots? No: every new wallet qualifies; 1,000 scripted wallets drain the budget. Money: the app's funding wallet. Infrastructure: a faucet service. Cap enforced by: the app's own rate limits. | App-held hot wallet pays fees — Stops bots? The app's job: any sybil check is the app's own code. Money: a funded key on the app's server: stolen key, all gone. Infrastructure: every user tx goes through the app's server. Cap: the app's server code. | ERC-4337 paymaster — Stops bots? The app's job: the paymaster still has to decide who is human. Money: a deposit for the paymaster contract. Infrastructure: EVM bundler + EntryPoint: not available to CosmWasm contracts on ME. Cap: the paymaster's own logic. | MEkit Sponsor — Stops bots? Yes: one grant per ME ID, checked inside the contract. Money: the vault contract, not a server. Reserved funds can't be withdrawn. Infrastructure: native x/feegrant: the wallet just sets fee.granter. Cap: the chain: per-day cap via native PeriodicAllowance. | Caveat: &quot;One per human&quot; is as strong as ME ID itself; the wallet must let the app set fee.granter (see limits).">
   <div class="kicker">Why this design</div>
-  <h2 style="font-size:60px;max-width:1660px">Why not the usual ways to pay a new user's gas?</h2>
-  <table class="cmp">
-    <tr><th style="width:17%">Approach</th><th style="width:26%">Stops bots?</th><th style="width:20%">Who holds the money</th><th style="width:21%">Infrastructure</th><th style="width:16%">Who enforces the cap</th></tr>
-    <tr><td><b>Per-wallet faucet / airdrop</b></td><td><span class="pill no">no</span> Every new wallet qualifies; 1,000 scripted wallets drain the budget.</td><td>The app's funding wallet</td><td>A faucet service</td><td>The app's own rate limits</td></tr>
-    <tr><td><b>App-held hot wallet pays fees</b></td><td><span class="pill wait">app's job</span> Any sybil check is the app's own code.</td><td>A funded key on the app's server: stolen key, all gone</td><td>Every user tx goes through the app's server</td><td>The app's server code</td></tr>
-    <tr><td><b>ERC-4337 paymaster</b></td><td><span class="pill wait">app's job</span> The paymaster still has to decide who is human.</td><td>A deposit for the paymaster contract</td><td>EVM bundler + EntryPoint: not available to CosmWasm contracts on ME</td><td>The paymaster's own logic</td></tr>
-    <tr class="me"><td><b>MEkit Sponsor</b></td><td><span class="pill ok">yes</span> One grant per ME ID, checked inside the contract.</td><td>The vault contract, not a server. Reserved funds can't be withdrawn.</td><td>Native <code>x/feegrant</code>: the wallet just sets <code>fee.granter</code></td><td>The chain: per-day cap via native <code>Periodic&shy;Allowance</code></td></tr>
+  <h2 style="font-size:60px">Why not the usual ways to pay a new user's gas?</h2>
+  <table class="mx">
+    <tr><th style="width:22%">Approach</th><th style="width:17%">Stops bots?</th><th style="width:19%">Money held by</th><th style="width:22%">Needs</th><th style="width:20%">Enforced by</th></tr>
+    <tr><td><b>Per-wallet faucet</b></td><td><span class="pill no">✗ no</span></td><td>App wallet</td><td>Faucet service</td><td>App rate limits</td></tr>
+    <tr><td><b>App hot wallet</b></td><td><span class="pill wait">app's job</span></td><td>Server key</td><td>Every tx via app server</td><td>App server code</td></tr>
+    <tr><td><b>ERC-4337 paymaster</b></td><td><span class="pill wait">app's job</span></td><td>Paymaster deposit</td><td>EVM bundler <span class="pill no" style="font-size:24px;padding:2px 12px;margin-left:6px">not on ME</span></td><td>Paymaster logic</td></tr>
+    <tr class="me"><td><b>MEkit Sponsor</b></td><td><span class="pill ok">✓ per ME ID</span></td><td>Vault contract</td><td>Native <code>x/feegrant</code></td><td>The chain</td></tr>
   </table>
-  <p class="cmp-note">"One per human" is as strong as ME ID itself; the wallet must let the app set <code>fee.granter</code> (see limits).</p>
+  <div class="note"><span class="pill wait">caveat</span><span>“One per human” is as strong as ME ID · the wallet must allow <code>fee.granter</code></span></div>
   <div class="foot"><span>6</span><span>MEkit Sponsor</span></div>
 </section>
 
 <!-- 7 proof -->
-<section class="slide">
+<section class="slide" data-notes="Don't trust us: re-check it. Live on ME testnet. One command re-verifies all 39 claims: node evidence/verify.mjs (no keys, no install) → all claims hold. CI runs the same check; see docs/VERIFIED.md. Selected claims (all hold; a refusal here is the expected, correct result): A contract on ME can issue and revoke native fee grants itself (set_feegrant · revoke_feegrant). ME ID is checked inside the contract, sub-accounts included (via_sub_account = true · KYC 2). No ME ID, or a claimed ME ID that isn't yours: refused (refused on chain ×2). A 0-MEC user's first transaction, paid by the vault (fee granter = vault · user balance 0 → 0). Same human asks again: refused (refused on chain).">
   <div class="kicker">Don't trust us: re-check it</div>
-  <h2>Live on ME testnet. One command re-verifies all 39 claims.</h2>
-  <table>
-    <tr><th>Claim</th><th>On chain</th></tr>
-    <tr><td>A contract on ME can issue and revoke native fee grants itself</td><td><span class="pill ok">set_feegrant · revoke_feegrant</span></td></tr>
-    <tr><td>ME ID is checked inside the contract, sub-accounts included</td><td><span class="pill ok">via_sub_account = true · KYC 2</span></td></tr>
-    <tr><td>No ME ID, or a claimed ME ID that isn't yours: refused</td><td><span class="pill no">refused on chain ×2</span></td></tr>
-    <tr><td>A 0-MEC user's first transaction, paid by the vault</td><td><span class="pill ok" id="first-tx">fee granter = vault · user balance 0 → 0</span></td></tr>
-    <tr><td>Same human asks again: refused</td><td><span class="pill no">refused on chain</span></td></tr>
-  </table>
-  <pre style="margin-top:30px;font-size:26px;padding:26px 44px">$ node evidence/verify.mjs   <span class="c"># no keys, no install</span>
+  <h2>Live on ME testnet. One command re-checks it all.</h2>
+  <div class="proof">
+    <div class="big39">
+      <div class="n">39</div>
+      <div class="l">claims, all hold<small>no keys, no install · CI runs it too</small></div>
+      <pre>$ node evidence/verify.mjs
 <span class="k">all claims hold</span></pre>
+    </div>
+    <div class="checks">
+      <div class="chk"><div class="mk">✓</div><div><b>Contract issues &amp; revokes fee grants</b><span class="pill ok">set_feegrant · revoke_feegrant</span></div></div>
+      <div class="chk"><div class="mk">✓</div><div><b>ME ID checked in-contract, sub-accounts too</b><span class="pill ok">via_sub_account = true · KYC 2</span></div></div>
+      <div class="chk"><div class="mk">✓</div><div><b>No ME ID, or not yours: refused</b><span class="pill ok">correctly refused on chain ×2</span></div></div>
+      <div class="chk"><div class="mk">✓</div><div><b>0-MEC user's first tx, paid by the vault</b><span class="pill ok" id="first-tx">fee granter = vault · user balance 0 → 0</span></div></div>
+      <div class="chk"><div class="mk">✓</div><div><b>Same human asks again: refused</b><span class="pill ok">correctly refused on chain</span></div></div>
+    </div>
+  </div>
   <div class="foot"><span>7</span><span>docs/VERIFIED.md · CI runs the same check</span></div>
 </section>
 
 <!-- 8 built & reviewed -->
-<section class="slide">
+<section class="slide" data-notes="Engineering: built, attacked, fixed, re-verified. 22 contract tests (16 vault + 6 registry) with a mocked ME ID query; the grant is decoded field by field. 13 SDK tests, offline. 6 confirmed issues from an adversarial review of v2 by a separate reviewer, each fixed and pinned by a test (docs/REVIEW.md). 1 bug the chain itself caught: wasmd hides error text from contracts. Our verify script failed, we fixed it, on record. Rust 1.81 + wasm-opt for wasmvm 1.4; no floats; CI builds, tests and re-checks the chain on every push.">
   <div class="kicker">Engineering</div>
   <h2>Built, attacked, fixed, re-verified.</h2>
-  <div class="grid" style="grid-template-columns:repeat(4,1fr)">
-    <div class="card"><div class="num" style="color:var(--mint)">22</div><p>contract tests (16 vault + 6 registry) with a mocked ME ID query; the grant is decoded field by field</p></div>
-    <div class="card"><div class="num" style="color:var(--blue)">13</div><p>SDK tests, offline</p></div>
-    <div class="card"><div class="num" style="color:var(--amber)">6</div><p>confirmed issues from an adversarial review of v2 by a separate reviewer, each fixed and pinned by a test (docs/REVIEW.md)</p></div>
-    <div class="card"><div class="num" style="color:var(--coral)">1</div><p>bug the chain itself caught: wasmd hides error text from contracts. Our verify script failed, we fixed it, on record.</p></div>
+  <div class="pipe">
+    <div class="stage">
+      <h3>Built</h3>
+      <div class="sts">
+        <div class="stat"><div class="num">22</div><div><b>contract tests</b><span>16 vault + 6 registry</span></div></div>
+        <div class="stat"><div class="num">13</div><div><b>SDK tests</b><span>offline</span></div></div>
+      </div>
+      <div><span class="pill neutral">mocked ME ID query</span></div>
+    </div>
+    <div class="go"><svg width="64" height="48" viewBox="0 0 64 48"><path d="M6 24H52M36 8l18 16-18 16" stroke="#5d6b80" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="stage">
+      <h3>Attacked &amp; fixed</h3>
+      <div class="sts">
+        <div class="stat v"><div class="num">6</div><div><b>confirmed issues</b><span>adversarial review of v2</span></div></div>
+      </div>
+      <div><span class="pill neutral">each fixed + pinned by a test</span></div>
+    </div>
+    <div class="go"><svg width="64" height="48" viewBox="0 0 64 48"><path d="M6 24H52M36 8l18 16-18 16" stroke="#5d6b80" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="stage">
+      <h3>Re-verified</h3>
+      <div class="sts">
+        <div class="stat v"><div class="num">1</div><div><b>bug the chain caught</b><span>fixed, on record</span></div></div>
+      </div>
+      <div><span class="pill neutral">wasmd hides error text</span></div>
+    </div>
   </div>
-  <p class="lead">Rust 1.81 + wasm-opt for wasmvm 1.4; no floats; CI builds, tests and re-checks the chain on every push.</p>
-  <div class="foot"><span>8</span><span>MEkit Sponsor</span></div>
+  <div class="stack"><span class="pill neutral">Rust 1.81 · wasmvm 1.4</span><span class="pill ok">CI re-checks the chain on every push</span></div>
+  <div class="foot"><span>8</span><span>docs/REVIEW.md · MEkit Sponsor</span></div>
 </section>
 
-<!-- 9 limits & next -->
-<section class="slide">
+<!-- 9 new in v5: per-day cap (registry + web relayer as side cards) -->
+<section class="slide" data-notes="New, live on ME testnet: any app opens its own vault; per-day caps; claim on the web. MAIN: Per-day cap, chain-enforced: vault C, one human, today, 0.00025 MEC / day. tx 1 ✓ and tx 2 ✓ are 2 free transactions with fee granter = vault C; tx 3 ✗ hits the cap and is refused with &quot;period limit: fee limit exceeded&quot;, the chain's own words. SIDE 1: One tx, own vault: the Sponsor Registry holds 3 apps · 3 vaults — A (∞ no cap), B (daily cap), C (daily cap). sponsors_for(wallet) answers &quot;who would pay for this wallet?&quot; live. SIDE 2: Claim on the web: hosted relayer on a Cloudflare Worker whose key holds 0 MEC; its own fee is paid by an admin fee grant; grant from vault A issued to the demo user, on chain. Not yet verified: wallet-side fee-granter support (Meta Earth Wallet). Evidence: v5-open-vault-a · b · c · v5-sponsor-capped-c · v5-capped-tx1 · tx2 · v5-relayer-grant · v5-web-relayer.">
+  <div class="kicker">New · live on ME testnet</div>
+  <h2>Per-day caps, enforced by the chain.</h2>
+  <div class="v5">
+    <div class="cap">
+      <div class="cap-h"><b>Vault C · one human · today</b><span class="mono">0.00025 MEC / day</span></div>
+      <div class="bar">
+        <div class="seg paid">tx 1 ✓</div>
+        <div class="seg paid">tx 2 ✓</div>
+        <div class="seg left">left</div>
+        <div class="capline"></div>
+        <div class="seg over">tx 3 ✗</div>
+      </div>
+      <div class="bar-cap"><span>2 free transactions · fee granter = vault C</span><span>over the cap</span></div>
+      <div class="quote">“period limit: fee limit exceeded”<small>the chain's own words, refusing tx 3</small></div>
+    </div>
+    <div class="side">
+      <div class="row"><h3>Any app opens its own vault</h3>
+        <div class="mini">
+          <div class="v" style="--c:var(--mint);--cs:var(--mint-soft);--ct:#0b7a52">A<span>one-time</span></div>
+          <div class="v" style="--c:var(--amber);--cs:var(--amber-soft);--ct:#9a5f06">B<span>daily cap</span></div>
+          <div class="v" style="--c:var(--amber);--cs:var(--amber-soft);--ct:#9a5f06">C<span>daily cap</span></div>
+        </div>
+        <p>3 apps, 3 vaults · each opened in one tx</p></div>
+      <div class="row"><h3>Claim on the web</h3>
+        <div class="mini"><span class="e">☁️</span><span class="bal0">relayer key: 0 MEC</span></div>
+        <p>Its own fee is paid by an admin grant</p></div>
+    </div>
+  </div>
+  <div class="disc"><span class="pill wait">not yet verified</span>Wallet must allow <code>fee.granter</code> (Meta Earth Wallet)</div>
+  <div class="foot"><span>9</span><span>evidence/testnet.json</span></div>
+</section>
+
+<!-- 10 limits & next -->
+<section class="slide" data-notes="Honest limits · next. What we have not proven yet. LIMITS: The user's wallet must let the app set fee.granter. CosmJS can. The ME Pass bridge has a feePayer field; whether it spends a vault grant is unverified. &quot;One per human&quot; is as strong as ME ID itself. One grant per human per vault, by design: each app pays for its own users. Testnet only. NEXT: Already done in v5: per-day caps (periodic allowances) and a Registry where any app opens its own vault (shown on the previous slide). 1. Verify fee-granter support in Meta Earth Wallet. 2. ME Pass mini-app path once developer access is granted. 3. Mainnet deployment with an audited build.">
   <div class="kicker">Honest limits · next</div>
   <h2>What we have not proven yet.</h2>
-  <div class="grid" style="grid-template-columns:1fr 1fr">
-    <div class="card"><h3>Limits</h3><p>• The user's wallet must let the app set <code>fee.granter</code>. CosmJS can. The ME Pass bridge has a <code>feePayer</code> field; whether it spends a vault grant is unverified.<br>• "One per human" is as strong as ME ID itself.<br>• One grant per human <i>per vault</i>, by design: each app pays for its own users.<br>• Testnet only.</p></div>
-    <div class="card"><h3>Next</h3><p>• <b style="color:#0b7a52">Done in v5:</b> per-day caps (periodic allowances) and a Registry where any app opens its own vault (next slide).<br>• Verify fee-granter support in Meta Earth Wallet.<br>• ME Pass mini-app path once developer access is granted.<br>• Mainnet deployment with an audited build.</p></div>
-  </div>
-  <div class="foot"><span>9</span><span>MEkit Sponsor</span></div>
-</section>
-
-<!-- 10 new in v5: registry · per-day cap · web relayer -->
-<section class="slide" style="padding-top:80px">
-  <div class="kicker">New · live on ME testnet</div>
-  <h2 style="font-size:62px;max-width:1660px">Any app opens its own vault.<br>Per-day caps. Claim on the web.</h2>
-  <div class="nv">
-    <!-- registry -->
-    <div class="nv-p" style="--acc:var(--blue)">
-      <div class="nv-h"><i>1</i>One tx, own vault</div>
-      <div class="nv-reg">Sponsor Registry<small>3 apps · 3 vaults</small></div>
-            <div class="nv-vaults">
-        <div class="nv-v" style="--c:var(--mint);--cs:var(--mint-soft);--ct:#0b7a52"><b>A</b><span>∞ no cap</span></div>
-        <div class="nv-v" style="--c:var(--amber);--cs:var(--amber-soft);--ct:#9a5f06"><b>B</b><span>daily cap</span></div>
-        <div class="nv-v" style="--c:var(--amber);--cs:var(--amber-soft);--ct:#9a5f06"><b>C</b><span>daily cap</span></div>
+  <div class="lim">
+    <div class="lim-col">
+      <div class="lim-h" style="color:#b23434">Limits</div>
+      <div class="rows">
+        <div class="row"><div><h3>Wallet must allow <code>fee.granter</code></h3><p>CosmJS can · ME Pass <code>feePayer</code>?</p></div><span class="pill no">unverified</span></div>
+        <div class="row"><div><h3>“One per human”</h3><p>as strong as ME ID itself</p></div><span class="pill wait">trust assumption</span></div>
+        <div class="row"><div><h3>One grant per human <i>per vault</i></h3><p>each app pays for its own users</p></div><span class="pill info">by design</span></div>
+        <div class="row"><div><h3>Testnet only</h3><p>ME testnet mechain_400-1</p></div><span class="pill wait">not mainnet</span></div>
       </div>
-      <div class="nv-q"><span style="font-size:34px">👛</span><div><code>sponsors_for(wallet)</code><br><em>“who would pay for this wallet?” · live answer</em></div></div>
     </div>
-    <!-- per-day cap -->
-    <div class="nv-p" style="--acc:var(--amber)">
-      <div class="nv-h"><i>2</i>Per-day cap, chain-enforced</div>
-      <div class="nv-cap"><span>vault C · one human · today</span><span class="mono" style="color:#9a5f06">0.00025 MEC / day</span></div>
-      <div class="nv-bar">
-        <div class="nv-seg paid">tx 1 ✓</div>
-        <div class="nv-seg paid">tx 2 ✓</div>
-        <div class="nv-seg left">left</div>
+    <div class="lim-col tl">
+      <div class="lim-h" style="color:#0b7a52">Next <span class="pill ok">done in v5: per-day caps + Registry</span></div>
+      <div class="rows">
+        <div class="row"><div class="dot">1</div><div><h3>Meta Earth Wallet</h3><p>verify fee-granter support</p></div></div>
+        <div class="row"><div class="dot">2</div><div><h3>ME Pass mini-app</h3><p>once developer access is granted</p></div></div>
+        <div class="row"><div class="dot">3</div><div><h3>Mainnet</h3><p>with an audited build</p></div></div>
       </div>
-      <div class="nv-over">
-        <div style="font-size:21px;line-height:1.35;color:var(--muted)">2 free transactions,<br>fee granter = vault C</div>
-        <div class="nv-seg over">tx 3 ✗</div>
-      </div>
-      <div class="nv-quote">“period limit: fee limit exceeded”<small>the chain's own words, refusing tx 3</small></div>
-    </div>
-    <!-- web relayer -->
-    <div class="nv-p" style="--acc:var(--mint)">
-      <div class="nv-h"><i>3</i>Claim on the web</div>
-      <div class="nv-step"><div class="e">☁️</div><div><b>Hosted relayer</b><span>Cloudflare Worker</span></div><span class="nv-zero">key: 0 MEC</span></div>
-      <div class="nv-down"></div>
-      <div class="nv-step"><div class="e">🎟️</div><div><b>Its own fee</b><span>paid by an admin fee grant</span></div></div>
-      <div class="nv-down"></div>
-      <div class="nv-step done"><div class="e">✅</div><div><b>Grant from vault A</b><span>issued to the demo user, on chain</span></div></div>
     </div>
   </div>
-  <div class="nv-limit"><span class="pill wait">not yet verified</span>Wallet-side fee-granter support (Meta Earth Wallet) is not yet verified.</div>
-  <div class="foot"><span>10</span><span>evidence: v5-open-vault-a · b · c · v5-sponsor-capped-c · v5-capped-tx1 · tx2 · v5-relayer-grant · v5-web-relayer</span></div>
+  <div class="foot"><span>10</span><span>MEkit Sponsor</span></div>
 </section>
 
 <!-- 11 close -->
-<section class="slide dark" style="justify-content:center">
+<section class="slide dark" style="justify-content:center" data-notes="One verified human. One first step, paid. Vault · Registry · SDK · web relayer · live demo · on-chain evidence. github.com/Kinoko1412/mekit · live demo: kinoko1412.github.io/mekit · re-check: node evidence/verify.mjs. ME testnet mechain_400-1 · MIT.">
   <div class="kicker">MEkit Sponsor</div>
-  <h1 style="font-size:110px">One verified human.<br>One first step, paid.</h1>
-  <p class="lead" style="margin-top:50px">Vault · Registry · SDK · web relayer · live demo · on-chain evidence<br><span class="mono" style="font-size:30px">github.com/Kinoko1412/mekit · live demo: kinoko1412.github.io/mekit</span><br><span class="mono" style="font-size:30px;color:#7fd8b4">node evidence/verify.mjs</span></p>
+  <h1>One verified human.<br>One first step, paid.</h1>
+  <p class="lead" style="margin-top:36px;font-size:32px">Vault · Registry · SDK · web relayer · live demo · on-chain evidence</p>
+  <div class="cta">
+    <div class="url">github.com/Kinoko1412/mekit</div>
+    <div class="sub">live demo: kinoko1412.github.io/mekit</div>
+    <div class="cmd">$ node evidence/verify.mjs</div>
+  </div>
   <div class="foot"><span>ME testnet mechain_400-1</span><span>MIT</span></div>
 </section>
 
