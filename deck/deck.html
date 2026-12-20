@@ -11,7 +11,8 @@
     --coral: #ee5d5d; --coral-soft: #fde4e4; --blue: #3b7cf6; --blue-soft: #e3edff;
     --muted: #5d6b80;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @media print { body { background: none; } .slide:last-child { page-break-after: auto; } }
   body { font-family: "Inter", "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #888; }
   .slide { width: 1920px; height: 1080px; position: relative; overflow: hidden; background: var(--paper); padding: 90px 130px 110px; page-break-after: always; display: flex; flex-direction: column; }
   .slide.dark { background: radial-gradient(1200px 700px at 85% 10%, #1d3a5c 0%, var(--ink) 60%); color: #fff; }
@@ -34,16 +35,16 @@
   pre .c { color: #7f93ad; } pre .k { color: #7fd8b4; } pre .s { color: #f4c27a; }
   /* flow diagram */
   .flow { display: flex; align-items: center; gap: 0; margin-top: 90px; }
-  .node { flex: 0 0 auto; width: 300px; min-height: 250px; border-radius: 30px; padding: 36px; background: #fff; border: 3px solid var(--line); text-align: center; }
+  .node { flex: 0 0 auto; width: 290px; min-height: 250px; border-radius: 30px; padding: 36px 22px; background: #fff; border: 3px solid var(--line); text-align: center; }
   .node .ico { font-size: 64px; margin-bottom: 14px; }
   .node b { display: block; font-size: 32px; margin-bottom: 8px; }
   .node span { font-size: 24px; color: var(--muted); line-height: 1.4; }
   .node.vault { border-color: var(--mint); box-shadow: 0 0 0 10px var(--mint-soft); }
   .arrow { flex: 1; height: 6px; background: linear-gradient(90deg, var(--line), var(--mint)); position: relative; margin: 0 8px; }
   .arrow::after { content: ""; position: absolute; right: -4px; top: -11px; border-left: 22px solid var(--mint); border-top: 14px solid transparent; border-bottom: 14px solid transparent; }
-  .arrow em { position: absolute; top: -64px; left: -30px; right: -30px; line-height:1.2; text-align: center; font-style: normal; font-size: 22px; font-weight: 700; color: var(--muted); }
+  .arrow em { position: absolute; bottom: 22px; left: 0; right: 0; line-height:1.2; text-align: center; font-style: normal; font-size: 22px; font-weight: 700; color: var(--muted); }
   table { width: 100%; border-collapse: collapse; margin-top: 36px; font-size: 26px; }
-  td, th { text-align: left; padding: 14px 18px; border-bottom: 2px solid var(--line); vertical-align: top; }
+  td, th { text-align: left; padding: 14px 18px; border-bottom: 2px solid var(--line); vertical-align: middle; }
   th { font-size: 22px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
   .phone { width: 360px; height: 720px; border-radius: 56px; background: var(--ink2); padding: 22px; box-shadow: 0 40px 80px rgba(0,0,0,.35); }
   .screen { width: 100%; height: 100%; border-radius: 40px; background: #fff; padding: 46px 30px; color: var(--ink); display: flex; flex-direction: column; gap: 22px; }
@@ -55,31 +56,39 @@
   .nv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; margin-top: 44px; flex: 1; }
   .nv-p { background: #fff; border: 2px solid var(--line); border-radius: 30px; padding: 30px 34px 32px; display: flex; flex-direction: column; position: relative; }
   .nv-p::before { content: ""; position: absolute; left: 34px; right: 34px; top: 0; height: 6px; border-radius: 0 0 6px 6px; background: var(--acc); }
-  .nv-h { display: flex; align-items: center; gap: 16px; font-size: 32px; font-weight: 800; margin-bottom: 26px; }
+  .nv-h { display: flex; align-items: center; gap: 16px; font-size: 29px; white-space: nowrap; font-weight: 800; margin-bottom: 26px; }
   .nv-h i { font-style: normal; flex: 0 0 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-size: 26px; color: #fff; background: var(--acc); }
   .nv-reg { margin: 0 auto; width: 270px; border-radius: 20px; background: var(--ink); color: #fff; text-align: center; padding: 16px 0; font-size: 26px; font-weight: 700; }
-  .nv-reg small { display: block; font-size: 19px; color: #7fd8b4; font-weight: 600; margin-top: 2px; }
-  .nv-vaults { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .nv-reg small { display: block; font-size: 20px; color: #7fd8b4; font-weight: 600; margin-top: 2px; }
+  .nv-vaults { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; position: relative; margin-top: 48px; }
+  .nv-vaults::before { content: ""; position: absolute; top: -26px; height: 26px; left: calc((100% - 36px) / 6 - 2px); right: calc((100% - 36px) / 6 - 2px); border: 4px solid #c7d2e1; border-bottom: 0; border-radius: 14px 14px 0 0; }
+  .nv-vaults::after { content: ""; position: absolute; top: -48px; height: 48px; left: calc(50% - 2px); width: 4px; background: #c7d2e1; }
   .nv-v { border-radius: 20px; border: 3px solid var(--c); background: var(--cs); text-align: center; padding: 14px 6px 16px; }
   .nv-v b { display: block; font-size: 40px; line-height: 1.1; color: var(--ink); }
   .nv-v span { font-size: 20px; font-weight: 700; color: var(--ct); }
   .nv-q { margin-top: auto; border-radius: 20px; background: var(--paper); border: 2px dashed var(--line); padding: 18px 20px; display: flex; align-items: center; gap: 14px; font-size: 22px; }
   .nv-q code { font-size: 23px; font-weight: 700; color: var(--blue); }
   .nv-q em { font-style: normal; color: var(--muted); }
-  .nv-cap { font-size: 22px; font-weight: 700; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 12px; }
+  .nv-cap { font-size: 22px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .nv-cap span { white-space: nowrap; }
+  .nv-cap .mono { align-self: flex-start; background: var(--amber-soft); border-radius: 999px; padding: 4px 14px; }
   .nv-bar { display: flex; height: 92px; border-radius: 22px; overflow: visible; position: relative; gap: 6px; }
   .nv-seg { border-radius: 16px; display: grid; place-items: center; font-size: 24px; font-weight: 800; }
   .nv-seg.paid { flex: 10; background: var(--mint); color: #fff; }
-  .nv-seg.left { flex: 5; background: repeating-linear-gradient(135deg, #eef2f7 0 10px, #e2e8f0 10px 20px); color: #9aa5b5; font-size: 18px; }
-  .nv-seg.over { position: absolute; right: -16px; top: 112px; width: 46%; height: 72px; background: var(--coral-soft); border: 3px dashed var(--coral); color: #b23434; }
+  .nv-seg.left { flex: 5; background: repeating-linear-gradient(135deg, #eef2f7 0 10px, #e2e8f0 10px 20px); color: #8592a6; font-size: 20px; }
+  .nv-bar::after { content: ""; position: absolute; right: -8px; top: -10px; bottom: -10px; width: 5px; border-radius: 3px; background: var(--coral); }
+  .nv-over { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 30px; }
+  .nv-seg.over { position: relative; flex: 0 0 44%; height: 72px; background: var(--coral-soft); border: 3px dashed var(--coral); color: #b23434; }
+  .nv-seg.over::before { content: ""; position: absolute; right: -11px; top: -33px; height: 30px; border-left: 4px dotted var(--coral); }
   .nv-quote { margin-top: auto; border-radius: 20px; background: var(--ink); color: #ffb4b4; padding: 20px 24px; font-family: "Cascadia Code", "Consolas", monospace; font-size: 25px; line-height: 1.35; }
-  .nv-quote small { display: block; font-family: "Inter", "Segoe UI", sans-serif; font-size: 18px; color: #8ea0b8; margin-top: 8px; }
+  .nv-quote small { display: block; font-family: "Inter", "Segoe UI", sans-serif; font-size: 20px; color: #8ea0b8; margin-top: 8px; }
   .nv-step { display: flex; align-items: center; gap: 18px; border-radius: 20px; padding: 14px 18px; background: var(--paper); }
   .nv-step .e { flex: 0 0 64px; height: 64px; border-radius: 18px; background: #fff; border: 2px solid var(--line); display: grid; place-items: center; font-size: 34px; }
   .nv-step b { display: block; font-size: 25px; }
   .nv-step span { font-size: 20px; color: var(--muted); }
   .nv-step.done { background: var(--mint-soft); } .nv-step.done .e { border-color: var(--mint); }
-  .nv-down { height: 30px; margin-left: 49px; border-left: 4px dotted var(--blue); }
+  .nv-down { flex: 1 1 30px; min-height: 30px; max-height: 70px; margin-left: 49px; border-left: 4px dotted var(--blue); position: relative; }
+  .nv-down::after { content: ""; position: absolute; left: -10px; bottom: 2px; border-top: 12px solid var(--blue); border-left: 8px solid transparent; border-right: 8px solid transparent; }
   .nv-zero { margin-left: auto; font-family: "Cascadia Code", "Consolas", monospace; font-size: 22px; font-weight: 700; color: var(--blue); background: var(--blue-soft); border-radius: 999px; padding: 6px 14px; white-space: nowrap; }
   .nv-limit { margin-top: 26px; display: flex; align-items: center; gap: 18px; font-size: 25px; color: var(--muted); }
 </style>
@@ -101,7 +110,7 @@
 <section class="slide">
   <div class="kicker">The problem</div>
   <h2>A new user's first screen is a dead end.</h2>
-  <div style="display:flex;gap:90px;margin-top:70px;align-items:flex-start">
+  <div style="display:flex;gap:90px;margin-top:48px;align-items:flex-start">
     <div class="phone" style="flex:0 0 auto"><div class="screen"><div class="bal">0 MEC<small>fresh wallet</small></div><div class="claim">Every action needs a fee.<br>The user has none.</div><div class="btn off">Sign · insufficient fees</div></div></div>
     <div style="flex:1">
       <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:0">
@@ -209,14 +218,13 @@
 <!-- 9 new in v5: registry · per-day cap · web relayer -->
 <section class="slide" style="padding-top:80px">
   <div class="kicker">New · live on ME testnet</div>
-  <h2 style="font-size:62px;max-width:1660px">Any app opens its own vault. Per-day caps. Claim on the web.</h2>
+  <h2 style="font-size:62px;max-width:1660px">Any app opens its own vault.<br>Per-day caps. Claim on the web.</h2>
   <div class="nv">
     <!-- registry -->
     <div class="nv-p" style="--acc:var(--blue)">
       <div class="nv-h"><i>1</i>One tx, own vault</div>
       <div class="nv-reg">Sponsor Registry<small>3 apps · 3 vaults</small></div>
-      <svg width="100%" height="46" viewBox="0 0 460 46" preserveAspectRatio="none" style="display:block"><path d="M230 0 V14 M77 46 V24 Q77 14 87 14 H373 Q383 14 383 24 V46 M230 14 V46" fill="none" stroke="#c7d2e1" stroke-width="4"/></svg>
-      <div class="nv-vaults">
+            <div class="nv-vaults">
         <div class="nv-v" style="--c:var(--mint);--cs:var(--mint-soft);--ct:#0b7a52"><b>A</b><span>∞ no cap</span></div>
         <div class="nv-v" style="--c:var(--amber);--cs:var(--amber-soft);--ct:#9a5f06"><b>B</b><span>daily cap</span></div>
         <div class="nv-v" style="--c:var(--amber);--cs:var(--amber-soft);--ct:#9a5f06"><b>C</b><span>daily cap</span></div>
@@ -231,9 +239,11 @@
         <div class="nv-seg paid">tx 1 ✓</div>
         <div class="nv-seg paid">tx 2 ✓</div>
         <div class="nv-seg left">left</div>
+      </div>
+      <div class="nv-over">
+        <div style="font-size:21px;line-height:1.35;color:var(--muted)">2 free transactions,<br>fee granter = vault C</div>
         <div class="nv-seg over">tx 3 ✗</div>
       </div>
-      <div style="font-size:21px;color:var(--muted);margin-top:22px;max-width:52%">2 free transactions,<br>fee granter = vault C</div>
       <div class="nv-quote">“period limit: fee limit exceeded”<small>the chain's own words, refusing tx 3</small></div>
     </div>
     <!-- web relayer -->
