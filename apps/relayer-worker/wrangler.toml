@@ -1,0 +1,16 @@
+name = "mekit-relay"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+# cosmjs + cosmjs-types protobufs: 3.5 MB raw -> 1.8 MB minified (gzip ~350 KiB)
+minify = true
+
+[vars]
+# Sponsor Vault contract address (me1...). Set before deploying.
+VAULT = "TBD"
+# The admin account whose fee grant pays the relayer's own gas (the relayer holds 0 MEC).
+FEE_GRANTER = "me1fvfc87m36zlhgj9ajgm27mczzdtzzlczd98l5x"
+# Comma-separated CORS allowlist. xn--hp1a.tw is the punycode of the IDN domain (verified with url.domainToASCII).
+ALLOW_ORIGINS = "https://kinoko1412.github.io,https://xn--hp1a.tw,http://localhost:8770"
+
+# Secret (never in this file): RELAYER_MNEMONIC  ->  wrangler secret put RELAYER_MNEMONIC
