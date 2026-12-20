@@ -14,7 +14,7 @@ use crate::error::ContractError;
 use crate::meid::DID_QUERY_PATH;
 use crate::msg::{CheckResponse, ExecuteMsg, InstantiateMsg, QueryMsg};
 use crate::proto::{self, fields};
-use crate::state::{Grant, GrantStatus, Stats};
+use crate::state::{Grant, GrantStatus, Period, Stats};
 
 const VAULT: &str = "cosmos2contract"; // mock_env().contract.address
 const ADMIN: &str = "admin";
@@ -105,6 +105,7 @@ fn setup(vault_balance: u128) -> (Deps, Rc<RefCell<HashMap<String, Id>>>) {
             allowed_messages: None,
             min_kyc_level: None,
             relayers: Some(vec![RELAYER.into()]),
+            period: None,
         },
     )
     .unwrap();
@@ -224,7 +225,7 @@ fn admin_only_controls() {
     let w = ExecuteMsg::Withdraw { amount: Uint128::new(1), to: None };
     assert_eq!(execute(deps.as_mut(), mock_env(), mock_info("mallory", &[]), w.clone()).unwrap_err(), ContractError::Unauthorized);
     assert!(execute(deps.as_mut(), mock_env(), mock_info(ADMIN, &[]), w).is_ok());
-    let pause = ExecuteMsg::UpdateConfig { app_name: None, admin: None, per_human: None, grant_secs: None, allowed_messages: None, min_kyc_level: None, paused: Some(true), relayers: None };
+    let pause = ExecuteMsg::UpdateConfig { app_name: None, admin: None, per_human: None, grant_secs: None, allowed_messages: None, min_kyc_level: None, paused: Some(true), relayers: None, period: None, clear_period: None };
     assert_eq!(execute(deps.as_mut(), mock_env(), mock_info("mallory", &[]), pause.clone()).unwrap_err(), ContractError::Unauthorized);
     execute(deps.as_mut(), mock_env(), mock_info(ADMIN, &[]), pause).unwrap();
     assert_eq!(sponsor(&mut deps, ALICE, None).unwrap_err(), ContractError::Paused);
@@ -232,7 +233,7 @@ fn admin_only_controls() {
 }
 
 fn sponsor_after_unpause(deps: &mut Deps) {
-    let unpause = ExecuteMsg::UpdateConfig { app_name: None, admin: None, per_human: None, grant_secs: None, allowed_messages: None, min_kyc_level: None, paused: Some(false), relayers: None };
+    let unpause = ExecuteMsg::UpdateConfig { app_name: None, admin: None, per_human: None, grant_secs: None, allowed_messages: None, min_kyc_level: None, paused: Some(false), relayers: None, period: None, clear_period: None };
     execute(deps.as_mut(), mock_env(), mock_info(ADMIN, &[]), unpause).unwrap();
     assert!(sponsor(deps, ALICE, None).is_ok());
     let revoke = ExecuteMsg::Revoke { user: ALICE.into() };
@@ -245,7 +246,7 @@ fn sponsor_after_unpause(deps: &mut Deps) {
 fn rejects_bad_config() {
     let ids = Rc::new(RefCell::new(HashMap::new()));
     let mut deps: Deps = OwnedDeps { storage: MockStorage::default(), api: MockApi::default(), querier: MeQuerier { base: MockQuerier::new(&[]), ids }, custom_query_type: PhantomData };
-    let bad = InstantiateMsg { app_name: "x".into(), admin: None, denom: None, per_human: Uint128::zero(), grant_secs: None, allowed_messages: None, min_kyc_level: None, relayers: None };
+    let bad = InstantiateMsg { app_name: "x".into(), admin: None, denom: None, per_human: Uint128::zero(), grant_secs: None, allowed_messages: None, min_kyc_level: None, relayers: None, period: None };
     assert!(matches!(instantiate(deps.as_mut(), mock_env(), mock_info(ADMIN, &[]), bad.clone()).unwrap_err(), ContractError::InvalidConfig(_)));
     // An empty allow-list would let grantees spend the vault on bank sends: refused.
     let open = InstantiateMsg { per_human: Uint128::new(1), allowed_messages: Some(vec![]), ..bad.clone() };
@@ -334,4 +335,59 @@ fn not_found_is_recognised_only_from_the_did_module() {
     assert!(!is_not_found("codespace: sdk, code: 22")); // some other "not found" is not evidence
     assert!(!is_not_found("codespace: did, code: 1110"));
     assert!(!is_not_found("upstream timeout"));
+}
+
+fn set_period(deps: &mut Deps, period: Option<Period>, clear: Option<bool>) -> Result<cosmwasm_std::Response, ContractError> {
+    let m = ExecuteMsg::UpdateConfig { app_name: None, admin: None, per_human: None, grant_secs: None, allowed_messages: None, min_kyc_level: None, paused: None, relayers: None, period, clear_period: clear };
+    execute(deps.as_mut(), mock_env(), mock_info(ADMIN, &[]), m)
+}
+
+#[test]
+fn per_period_cap_wraps_the_grant_in_a_native_periodic_allowance() {
+    let (mut deps, _) = setup(1_000_000);
+    set_period(&mut deps, Some(Period { secs: 600, limit: Uint128::new(50_000) }), None).unwrap();
+    assert_eq!(check(&deps, ALICE, None).period, Some(Period { secs: 600, limit: Uint128::new(50_000) }));
+    let res = sponsor(&mut deps, ALICE, None).unwrap();
+    let CosmosMsg::Stargate { value, .. } = &res.messages[0].msg else { panic!() };
+    let any = bytes_field(value.as_slice(), 3);
+    assert_eq!(str_field(&any, 1), proto::ALLOWED_MSG_ALLOWANCE, "message filter stays outermost");
+    let allowed = bytes_field(&any, 2);
+    let inner_any = bytes_field(&allowed, 1);
+    assert_eq!(str_field(&inner_any, 1), proto::PERIODIC_ALLOWANCE);
+    let periodic = bytes_field(&inner_any, 2);
+    let now = mock_env().block.time.seconds();
+    // basic: whole budget, whole grant lifetime
+    let basic = bytes_field(&periodic, 1);
+    let total = bytes_field(&basic, 1);
+    assert_eq!(str_field(&total, 2), "200000");
+    assert_eq!(fields(&bytes_field(&basic, 2)).unwrap()[0].3, now + 3600);
+    // period length, per-period limit, first period starts full and resets after one period
+    assert_eq!(fields(&bytes_field(&periodic, 2)).unwrap()[0].3, 600);
+    assert_eq!(str_field(&bytes_field(&periodic, 3), 2), "50000");
+    assert_eq!(str_field(&bytes_field(&periodic, 4), 2), "50000");
+    assert_eq!(fields(&bytes_field(&periodic, 5)).unwrap()[0].3, now + 600);
+    let attr = |k: &str| res.attributes.iter().find(|a| a.key == k).unwrap().value.clone();
+    assert_eq!(attr("period"), "50000umec/600s");
+}
+
+#[test]
+fn per_period_cap_is_validated_and_can_be_cleared() {
+    let (mut deps, _) = setup(1_000_000);
+    // longer than the grant itself
+    assert!(matches!(set_period(&mut deps, Some(Period { secs: 7200, limit: Uint128::new(1) }), None), Err(ContractError::InvalidConfig(_))));
+    // shorter than a minute
+    assert!(matches!(set_period(&mut deps, Some(Period { secs: 30, limit: Uint128::new(1) }), None), Err(ContractError::InvalidConfig(_))));
+    // more per period than the whole grant
+    assert!(matches!(set_period(&mut deps, Some(Period { secs: 600, limit: Uint128::new(200_001) }), None), Err(ContractError::InvalidConfig(_))));
+    assert!(matches!(set_period(&mut deps, Some(Period { secs: 600, limit: Uint128::zero() }), None), Err(ContractError::InvalidConfig(_))));
+    // a stranger cannot set it
+    let m = ExecuteMsg::UpdateConfig { app_name: None, admin: None, per_human: None, grant_secs: None, allowed_messages: None, min_kyc_level: None, paused: None, relayers: None, period: Some(Period { secs: 600, limit: Uint128::new(1) }), clear_period: None };
+    assert_eq!(execute(deps.as_mut(), mock_env(), mock_info(BOB, &[]), m), Err(ContractError::Unauthorized));
+    set_period(&mut deps, Some(Period { secs: 600, limit: Uint128::new(1) }), None).unwrap();
+    set_period(&mut deps, None, Some(true)).unwrap();
+    assert_eq!(check(&deps, ALICE, None).period, None);
+    let res = sponsor(&mut deps, ALICE, None).unwrap();
+    let CosmosMsg::Stargate { value, .. } = &res.messages[0].msg else { panic!() };
+    let inner_any = bytes_field(&bytes_field(&bytes_field(value.as_slice(), 3), 2), 1);
+    assert_eq!(str_field(&inner_any, 1), proto::BASIC_ALLOWANCE);
 }

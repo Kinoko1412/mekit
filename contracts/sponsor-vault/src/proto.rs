@@ -57,6 +57,7 @@ pub fn timestamp(seconds: u64) -> Vec<u8> {
 }
 
 pub const BASIC_ALLOWANCE: &str = "/cosmos.feegrant.v1beta1.BasicAllowance";
+pub const PERIODIC_ALLOWANCE: &str = "/cosmos.feegrant.v1beta1.PeriodicAllowance";
 pub const ALLOWED_MSG_ALLOWANCE: &str = "/cosmos.feegrant.v1beta1.AllowedMsgAllowance";
 pub const MSG_GRANT_ALLOWANCE: &str = "/cosmos.feegrant.v1beta1.MsgGrantAllowance";
 pub const MSG_REVOKE_ALLOWANCE: &str = "/cosmos.feegrant.v1beta1.MsgRevokeAllowance";
@@ -66,6 +67,26 @@ pub fn basic_allowance(denom: &str, amount: &str, expires_at_secs: u64) -> Vec<u
     let mut o = vec![];
     put_bytes(&mut o, 1, &coin(denom, amount));
     put_bytes(&mut o, 2, &timestamp(expires_at_secs));
+    o
+}
+
+/// google.protobuf.Duration { seconds = 1; nanos = 2; }
+pub fn duration(seconds: u64) -> Vec<u8> {
+    let mut o = vec![];
+    put_u64(&mut o, 1, seconds);
+    o
+}
+
+/// PeriodicAllowance { BasicAllowance basic = 1; Duration period = 2; repeated Coin period_spend_limit = 3;
+/// repeated Coin period_can_spend = 4; Timestamp period_reset = 5; }
+/// The first period starts full and ends at `now + period`.
+pub fn periodic_allowance(basic: &[u8], denom: &str, period_secs: u64, limit: &str, now_secs: u64) -> Vec<u8> {
+    let mut o = vec![];
+    put_bytes(&mut o, 1, basic);
+    put_bytes(&mut o, 2, &duration(period_secs));
+    put_bytes(&mut o, 3, &coin(denom, limit));
+    put_bytes(&mut o, 4, &coin(denom, limit));
+    put_bytes(&mut o, 5, &timestamp(now_secs + period_secs));
     o
 }
 
@@ -97,12 +118,17 @@ pub fn msg_revoke_allowance(granter: &str, grantee: &str) -> Binary {
 }
 
 /// The full allowance this vault hands out, as an Any ready for MsgGrantAllowance.
-pub fn sponsor_allowance_any(denom: &str, amount: &str, expires_at_secs: u64, allowed: &[String]) -> Vec<u8> {
-    let basic = any(BASIC_ALLOWANCE, &basic_allowance(denom, amount, expires_at_secs));
+/// `period` = (seconds, limit): wrap the basic allowance in a PeriodicAllowance.
+pub fn sponsor_allowance_any(denom: &str, amount: &str, expires_at_secs: u64, allowed: &[String], period: Option<(u64, &str)>, now_secs: u64) -> Vec<u8> {
+    let basic = basic_allowance(denom, amount, expires_at_secs);
+    let inner = match period {
+        Some((secs, limit)) => any(PERIODIC_ALLOWANCE, &periodic_allowance(&basic, denom, secs, limit, now_secs)),
+        None => any(BASIC_ALLOWANCE, &basic),
+    };
     if allowed.is_empty() {
-        return basic;
+        return inner;
     }
-    any(ALLOWED_MSG_ALLOWANCE, &allowed_msg_allowance(&basic, allowed))
+    any(ALLOWED_MSG_ALLOWANCE, &allowed_msg_allowance(&inner, allowed))
 }
 
 // ---------------- reader ----------------

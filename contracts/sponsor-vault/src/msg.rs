@@ -1,7 +1,7 @@
 use cosmwasm_schema::{cw_serde, QueryResponses};
 use cosmwasm_std::Uint128;
 
-use crate::state::{Config, Grant, Stats};
+use crate::state::{Config, Grant, Period, Stats};
 
 pub const DEFAULT_ALLOWED: &str = "/cosmwasm.wasm.v1.MsgExecuteContract";
 
@@ -21,6 +21,8 @@ pub struct InstantiateMsg {
     pub min_kyc_level: Option<u8>,
     /// Who may call `Sponsor` besides the admin and the user themselves. Defaults to none.
     pub relayers: Option<Vec<String>>,
+    /// Optional per-period cap inside each grant (native PeriodicAllowance). Defaults to none.
+    pub period: Option<Period>,
 }
 
 #[cw_serde]
@@ -47,6 +49,10 @@ pub enum ExecuteMsg {
         min_kyc_level: Option<u8>,
         paused: Option<bool>,
         relayers: Option<Vec<String>>,
+        /// Set a per-period cap for future grants.
+        period: Option<Period>,
+        /// Remove the per-period cap for future grants.
+        clear_period: Option<bool>,
     },
 }
 
@@ -77,4 +83,6 @@ pub struct CheckResponse {
     pub via_sub_account: bool,
     pub per_human: Uint128,
     pub denom: String,
+    /// The per-period cap a new grant would carry, if any.
+    pub period: Option<Period>,
 }

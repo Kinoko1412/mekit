@@ -19,6 +19,16 @@ pub struct Config {
     /// Besides the admin and the user themselves, only these addresses may call `Sponsor`
     /// (normally the app's relayer). Stops strangers from spending other people's one grant.
     pub relayers: Vec<Addr>,
+    /// Optional rate limit inside each grant: at most `limit` per `secs` (x/feegrant PeriodicAllowance).
+    /// Stops one human draining their whole grant in a burst, e.g. a script or a stolen key.
+    #[serde(default)]
+    pub period: Option<Period>,
+}
+
+#[cw_serde]
+pub struct Period {
+    pub secs: u64,
+    pub limit: Uint128,
 }
 
 #[cw_serde]

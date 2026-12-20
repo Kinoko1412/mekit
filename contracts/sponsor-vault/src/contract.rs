@@ -45,6 +45,7 @@ pub fn instantiate(deps: DepsMut, _env: Env, info: MessageInfo, msg: Instantiate
         min_kyc_level: msg.min_kyc_level.unwrap_or(1),
         paused: false,
         relayers: addrs(deps.as_ref(), msg.relayers.unwrap_or_default())?,
+        period: msg.period,
     };
     validate(&cfg)?;
     CONFIG.save(deps.storage, &cfg)?;
@@ -75,6 +76,14 @@ fn validate(cfg: &Config) -> Result<(), ContractError> {
     }
     if cfg.relayers.len() > 20 {
         return bad("at most 20 relayers");
+    }
+    if let Some(p) = &cfg.period {
+        if p.secs < 60 || p.secs > cfg.grant_secs {
+            return bad("period.secs must be between 60 s and grant_secs");
+        }
+        if p.limit.is_zero() || p.limit > cfg.per_human {
+            return bad("period.limit must be > 0 and at most per_human");
+        }
     }
     Ok(())
 }
@@ -155,7 +164,7 @@ pub fn execute(deps: DepsMut, env: Env, info: MessageInfo, msg: ExecuteMsg) -> R
             .add_attribute("from", info.sender)
             .add_attribute("amount", coins_str(&info.funds))),
         ExecuteMsg::Withdraw { amount, to } => withdraw(deps, env, info, amount, to),
-        ExecuteMsg::UpdateConfig { app_name, admin, per_human, grant_secs, allowed_messages, min_kyc_level, paused, relayers } => {
+        ExecuteMsg::UpdateConfig { app_name, admin, per_human, grant_secs, allowed_messages, min_kyc_level, paused, relayers, period, clear_period } => {
             let mut cfg = CONFIG.load(deps.storage)?;
             if info.sender != cfg.admin {
                 return Err(ContractError::Unauthorized);
@@ -168,6 +177,8 @@ pub fn execute(deps: DepsMut, env: Env, info: MessageInfo, msg: ExecuteMsg) -> R
             if let Some(v) = min_kyc_level { cfg.min_kyc_level = v; }
             if let Some(v) = paused { cfg.paused = v; }
             if let Some(v) = relayers { cfg.relayers = addrs(deps.as_ref(), v)?; }
+            if period.is_some() { cfg.period = period; }
+            if clear_period == Some(true) { cfg.period = None; }
             validate(&cfg)?;
             CONFIG.save(deps.storage, &cfg)?;
             Ok(Response::new().add_attribute("action", "update_config"))
@@ -189,7 +200,9 @@ fn sponsor(deps: DepsMut, env: Env, info: MessageInfo, user: String, main: Optio
 
     let now = env.block.time.seconds();
     let expires_at = now + cfg.grant_secs;
-    let allowance = proto::sponsor_allowance_any(&cfg.denom, &cfg.per_human.to_string(), expires_at, &cfg.allowed_messages);
+    let limit = cfg.period.as_ref().map(|p| p.limit.to_string());
+    let period = cfg.period.as_ref().zip(limit.as_deref()).map(|(p, l)| (p.secs, l));
+    let allowance = proto::sponsor_allowance_any(&cfg.denom, &cfg.per_human.to_string(), expires_at, &cfg.allowed_messages, period, now);
     let grant_msg: CosmosMsg = CosmosMsg::Stargate {
         type_url: proto::MSG_GRANT_ALLOWANCE.to_string(),
         value: proto::msg_grant_allowance(env.contract.address.as_str(), user.as_str(), &allowance),
@@ -223,6 +236,7 @@ fn sponsor(deps: DepsMut, env: Env, info: MessageInfo, user: String, main: Optio
         .add_attribute("via_sub_account", via_sub.to_string())
         .add_attribute("budget", format!("{}{}", cfg.per_human, cfg.denom))
         .add_attribute("expires_at", expires_at.to_string())
+        .add_attribute("period", cfg.period.as_ref().map(|p| format!("{}{}/{}s", p.limit, cfg.denom, p.secs)).unwrap_or_else(|| "none".into()))
         .add_attribute("requested_by", info.sender))
 }
 
@@ -364,6 +378,7 @@ fn check(deps: Deps, env: &Env, user: String, main: Option<String>) -> StdResult
         via_sub_account: via_sub,
         per_human: cfg.per_human,
         denom: cfg.denom.clone(),
+        period: cfg.period.clone(),
     };
     // Resolve once so we can report the ME ID even when a later check fails.
     let resolved = resolve(deps, &user, main.as_deref());
