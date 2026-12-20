@@ -3,7 +3,7 @@ import json, os, subprocess, wave, numpy as np
 from scipy.signal import lfilter, butter
 import pathlib; HERE = pathlib.Path(__file__).resolve().parent.parent; VID = os.environ.get('VID', str(HERE / 'work')).replace('\\', '/'); V = str(HERE.parent).replace('\\', '/'); SR = 48000
 ORDER = ['0', '1', '2', '3', '5', '4', '4b', '4c', '6', 'R', 'C', '6b', '7', '8b', '8']
-TRANS = ['slideleft', 'smoothleft', 'circleopen', 'smoothleft', 'fadeblack', 'smoothup', 'fade', 'fadeblack', 'smoothup', 'smoothleft', 'fade', 'smoothleft', 'smoothup', 'fade']   # into each of ORDER[1:]; the light site block (4, 4b, 4c) is entered and left through black, R smoothup, C -> 6b fade
+TRANS = ['slideleft', 'smoothleft', 'circleopen', 'smoothleft', 'fade', 'smoothup', 'fade', 'fade', 'smoothup', 'smoothleft', 'fade', 'smoothleft', 'smoothup', 'fade']   # into each of ORDER[1:]; the site block sits in a framed window on the dark background (sitecam.py), so it cross-fades; R smoothup, C -> 6b fade
 assert len(TRANS) == len(ORDER) - 1
 WHOOSH = {'1', '5', '6b', '8'}   # act breaks only; other cuts ride on the music
 X = 0.6
@@ -35,6 +35,7 @@ for s in ORDER:
         if have < need:   # slow it a little rather than freeze the last frame under the narration
             f = need / have; subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', SRC[s], '-vf', f'setpts={f:.4f}*PTS,fps=30', '-an', '-c:v', 'libx264', '-crf', '16', SRC[s].replace('_tight', '_fit')], check=True)
             SRC[s] = SRC[s].replace('_tight', '_fit'); print(f'{s:>3} slowed x{f:.3f} to cover its narration')
+        cam = f'{VID}/out/v_{s}_cam.mp4'; subprocess.run(['python', '-X', 'utf8', str(HERE / 'tools' / 'sitecam.py'), SRC[s], cam, s], check=True); SRC[s] = cam   # local push-ins, next-section mask
 seg = []
 for s in ORDER:
     vd, ad = dur(SRC[s]), dur(f'{V}/voice/{s}.mp3')
@@ -105,12 +106,12 @@ for i in range(1, len(seg)):   # transition whoosh, peaks mid-transition
     place(fx, np.stack([w * (1 - np.clip(pan, 0, 1)), w * (1 + np.clip(pan, -1, 0))], 1), seg[i]['start'] - .05)
 subprocess.run(['python', '-X', 'utf8', str(HERE / 'tools' / 'music.py'), str(TOTAL + .5), f'{VID}/out/music.wav'], check=True)
 music = load(f'{VID}/out/music.wav')[:N]; music = np.pad(music, ((0, N - len(music)), (0, 0)))
-# duck music under the voice: smoothed envelope, held 0.25 s either side (no pumping between words) -> gain 1.0 .. 0.08
+# duck music under the voice: smoothed envelope, held 0.25 s either side (no pumping between words) -> gain 1.0 .. 0.32
 from scipy.ndimage import maximum_filter1d
 e = np.abs(voice).max(1); k = int(.1 * SR); c = np.concatenate([[0], np.cumsum(e)]); i = np.arange(len(e)); e = (c[np.minimum(i + k // 2, len(e))] - c[np.maximum(i - k // 2, 0)]) / k
 e = maximum_filter1d(e, size=int(.5 * SR))
 MUSIC = .45   # music bed level when nobody speaks
-e = np.clip(e / (e.max() * .15), 0, 1); a = 1 - .92 * e   # under the voice: .45 x .08, about 18 LU below it
+e = np.clip(e / (e.max() * .15), 0, 1); a = 1 - .68 * e   # under the voice: .45 x .32, about 12-13 LU below it
 b, a2 = butter(1, 10 / (SR / 2)); a = lfilter(b, a2, a)
 mix = voice * 1.0 + fx * .8 + music * MUSIC * a[:, None]
 mix /= max(1.0, np.abs(mix).max() / .95)
