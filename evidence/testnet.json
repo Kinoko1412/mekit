@@ -346,6 +346,20 @@
       "tx": "F3E949EDA7D2EDC9A9FD09AA989AB5E192EAD82404C3119950388530F68E0AC0",
       "expect": "success",
       "feeGranter": "me1luqzw53l2rarrfjzqy9ufmdm5f5wzdzk4zwe62zgymf45h5p7xfsf75qmn"
+    },
+    {
+      "id": "v5-web-relayer",
+      "title": "Hosted relayer (Cloudflare Worker, key holds 0 MEC) sponsors a verified human through vault A; its fee is paid by the admin fee grant",
+      "tx": "56F2BA786314AC2335004AA688DCD502A27BA4F8CF91573BCDAE8688A6DE23C0",
+      "expect": "success",
+      "feeGranter": "me1fvfc87m36zlhgj9ajgm27mczzdtzzlczd98l5x",
+      "events": [
+        [
+          "set_feegrant",
+          "granter",
+          "me1kme5lzadka7esf3x6td3p3hqr6dh45efl534h7je6g9d3thslens2cxm30"
+        ]
+      ]
     }
   ],
   "guestbook": "me10yk359gs92t5m4kx3gfz0kwuyjdvxcr7dks4nf8kx94mscqm252s5hfaqx"
