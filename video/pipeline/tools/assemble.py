@@ -3,7 +3,7 @@ import json, os, subprocess, wave, numpy as np
 from scipy.signal import lfilter, butter
 import pathlib; HERE = pathlib.Path(__file__).resolve().parent.parent; VID = os.environ.get('VID', str(HERE / 'work')).replace('\\', '/'); V = str(HERE.parent).replace('\\', '/'); SR = 48000
 ORDER = ['0', '1', '2', '3', '5', '4', '4b', '4c', '6', 'R', 'C', '6b', '7', '8b', '8']
-TRANS = ['slideleft', 'smoothleft', 'circleopen', 'smoothleft', 'fade', 'smoothup', 'fade', 'fade', 'smoothup', 'smoothleft', 'fade', 'smoothleft', 'smoothup', 'fade']   # into each of ORDER[1:]; the site block sits in a framed window on the dark background (sitecam.py), so it cross-fades; R smoothup, C -> 6b fade
+TRANS = ['slideleft', 'smoothleft', 'circleopen', 'smoothleft', 'fade', 'fade', 'fade', 'fade', 'smoothup', 'smoothleft', 'fade', 'smoothleft', 'smoothup', 'fade']   # into each of ORDER[1:]; the site block sits in a framed window on the dark background (sitecam.py), so it cross-fades; R smoothup, C -> 6b fade
 assert len(TRANS) == len(ORDER) - 1
 WHOOSH = {'1', '5', '6b', '8'}   # act breaks only; other cuts ride on the music
 X = 0.6
@@ -25,13 +25,29 @@ def tighten(src, dst):
     sel = '+'.join(f'between(t,{x},{y})' for x, y in cuts)
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', src, '-vf', f"select='not({sel})',setpts=N/30/TB,fps=30", '-an', '-c:v', 'libx264', '-crf', '16', dst], check=True)
     return cuts
+# fewer site screens: only these stretches of the raw recordings are used (raw seconds); joined with a short cross-fade.
+# 4 = live vault + the demo user's "already sponsored" check with its live grant; 4b = the SDK tabs; 4c = the whole claim demo
+KEEPR = {'4': [(0.5, 5.6), (14.4, 19.9)], '4b': [(9.0, 17.45)]}
+def cut(src, ranges, dst, xf=.4):
+    if len(ranges) == 1:
+        a, b = ranges[0]; subprocess.run(['ffmpeg', '-y', '-v', 'error', '-ss', str(a), '-t', str(b - a), '-i', src, '-vf', 'setpts=PTS-STARTPTS,fps=30', '-an', '-c:v', 'libx264', '-crf', '16', dst], check=True); return
+    fc, prev, off = [], None, 0
+    for i, (a, b) in enumerate(ranges):
+        fc.append(f'[0:v]trim={a}:{b},setpts=PTS-STARTPTS,fps=30[s{i}]')
+        if prev is None: prev, off = f'[s{i}]', b - a
+        else: fc.append(f'{prev}[s{i}]xfade=transition=fade:duration={xf}:offset={off - xf:.3f}[x{i}]'); prev, off = f'[x{i}]', off - xf + (b - a)
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', src, '-filter_complex', ';'.join(fc), '-map', prev, '-an', '-c:v', 'libx264', '-crf', '16', dst], check=True)
 SRC = {}
 for s in ORDER:
     SRC[s] = f'{VID}/out/v_{s}.mp4'
+    if s in KEEPR:   # short cut clips: the camera moves keep them alive, no still-squeeze needed (its timing would shift the camera keys)
+        cutf = f'{VID}/out/v_{s}_cut.mp4'; cut(SRC[s], KEEPR[s], cutf)
+        cam = f'{VID}/out/v_{s}_cam.mp4'; subprocess.run(['python', '-X', 'utf8', str(HERE / 'tools' / 'sitecam.py'), cutf, cam, s], check=True); SRC[s] = cam
+        print(f'{s:>3} cut to', KEEPR[s], round(dur(cutf), 2), 's'); continue
     if s in SITE:
         SRC[s] = f'{VID}/out/v_{s}_tight.mp4'; c = tighten(f'{VID}/out/v_{s}.mp4', SRC[s])
         print(f'{s:>3} squeezed', round(sum(y - x for x, y in c), 2), 's of still frames at', c)
-        need = dur(f'{V}/voice/{s}.mp3') + .45 + .55 + (.5 if s == '4' else 0); have = dur(SRC[s])
+        need = dur(f'{V}/voice/{s}.mp3') + .45 + .55; have = dur(SRC[s])
         if have < need:   # slow it a little rather than freeze the last frame under the narration
             f = need / have; subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', SRC[s], '-vf', f'setpts={f:.4f}*PTS,fps=30', '-an', '-c:v', 'libx264', '-crf', '16', SRC[s].replace('_tight', '_fit')], check=True)
             SRC[s] = SRC[s].replace('_tight', '_fit'); print(f'{s:>3} slowed x{f:.3f} to cover its narration')
@@ -40,9 +56,9 @@ seg = []
 for s in ORDER:
     vd, ad = dur(SRC[s]), dur(f'{V}/voice/{s}.mp3')
     vdel = .3 if s == '0' else .45
-    if s == '4': ss = .5; D = max(vd - ss, ad + vdel + .55)   # skip the page top flashing by; keep the vault numbers counting up
+    if s == '4': ss = 0; D = max(min(vd, ad + vdel + 1.0), ad + vdel + .55)   # cut clip: vault, then the demo user's live grant
     elif s == '4c': D = min(vd, ad + vdel + 3.0); ss = 0   # keep the head: claim demo, ends on the refusal (relay replies take 2-4 s)
-    elif s == '4b': D = max(min(vd, ad + vdel + 1.2), ad + vdel + .55); ss = max(0, vd - D)
+    elif s == '4b': D = max(min(vd, ad + vdel + 1.2), ad + vdel + .55); ss = 0   # cut clip: SDK tabs from the start
     else: D = max(vd, ad + vdel + .55); ss = 0
     seg.append(dict(s=s, vd=vd, ad=ad, D=round(D, 3), ss=round(ss, 3), vdel=vdel))
 # start of each scene in the final film

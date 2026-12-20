@@ -172,14 +172,14 @@ SCENES[2] = { dur: 12.63, build() {
   <div class="abs" id="steps" style="left:140px;top:280px;display:flex;gap:26px">${steps.map((s, i) => `<div class="card st" style="width:262px;text-align:center;padding:40px 24px"><div class="ico">${s[0]}</div><b>${s[1]}</b></div>`).join('')}</div>
   <div class="abs" id="pay" style="left:140px;top:600px"><div class="cap" id="pay1" style="font-size:54px">Apps would pay those fees.</div><div class="cap" id="pay2" style="font-size:54px;color:var(--mint)"><span id="pv">0.002</span> MEC ≈ <span id="pc">20</span> calls per user.</div></div>
   <div class="abs" id="bots" style="left:1320px;top:110px;width:520px;height:640px;display:flex;flex-wrap:wrap;gap:12px;align-content:flex-start"></div>
-  <div class="abs" id="botcap" style="left:1320px;top:780px;width:520px"><div class="cap" style="font-size:52px">But per wallet…</div><div class="sub"><span id="cnt" style="display:inline-block;color:#fff;font-weight:800">1</span> bot wallets × 0.002 MEC</div>
-    <div style="margin-top:22px;height:22px;border-radius:11px;background:#24344e;overflow:hidden"><div id="budget" style="height:100%;width:100%;background:var(--mint)"></div></div><div class="sub" id="blab" style="margin-top:10px;font-size:26px">app's fee budget</div></div>`
+  <div class="abs" id="botcap" style="left:1320px;top:740px;width:560px"><div class="cap" style="font-size:52px">But per wallet…</div><div class="sub" style="font-size:38px;margin-top:6px"><span id="cnt" style="display:inline-block;color:#fff;font-weight:800;font-size:54px">1</span> bot wallets × 0.002 MEC</div>
+    <div style="margin-top:22px;height:22px;border-radius:11px;background:#24344e;overflow:hidden"><div id="budget" style="height:100%;width:100%;background:var(--mint)"></div></div><div class="sub" id="blab" style="margin-top:12px;font-size:36px;font-weight:700">app's fee budget</div></div>`
   const bots = byId('bots'); for (let i = 0; i < 72; i++) bots.appendChild($(`<div class="wallet">🤖</div>`))
 }, render(t) {
   kin(byId('h2'), t, .1, { sound: true })
-  document.querySelectorAll('.st').forEach((el, i) => { const a = [1.4, 2.5, 3.5, 4.4][i], p = pop(t, a, .7); el.style.opacity = clamp(p * 2); el.style.transform = `translateY(${lerp(-160, 0, p)}px) rotate(${lerp(i % 2 ? 12 : -12, 0, p)}deg)`; if (t > a) ev('pop', a)
+  document.querySelectorAll('.st').forEach((el, i) => { const a = [.8, 2.2, 3.3, 4.3][i], p = pop(t, a, .7); el.style.opacity = clamp(p * 2); el.style.transform = `translateY(${lerp(-160, 0, p)}px) rotate(${lerp(i % 2 ? 12 : -12, 0, p)}deg)`; if (t > a) ev('pop', a)
     const ic = el.querySelector('.ico'), q = pop(t, a + .25, .8); ic.style.transform = i === 3 ? `scale(${q}) rotate(${t > a ? (t - a) * 140 : 0}deg)` : `scale(${q}) rotate(${bob(t, i, 8, 2.2)}deg) translateY(${bob(t, i * 2, 5, 2.4)}px)` })
-  byId('track').querySelector('i').style.width = ease(ramp(t, 1.4, 4.8)) * 100 + '%'
+  byId('track').querySelector('i').style.width = ease(ramp(t, .8, 4.7)) * 100 + '%'
   kin(byId('pay1'), t, 5.8, { sound: true })
   const pv = fade(t, 6.4, .4); byId('pay2').style.opacity = pv; byId('pay2').style.transform = `translateY(${lerp(30, 0, pv)}px)`
   count(byId('pv'), t, 6.4, 1.0, .002, 3); count(byId('pc'), t, 6.4, 1.0, 20)
@@ -243,7 +243,7 @@ SCENES[5] = { dur: 27, build() {
   <div class="abs" style="left:140px;top:80px"><div class="cap" id="h5" style="font-size:54px">A real new user, <span style="color:var(--mint)">on ME testnet.</span></div></div>
   <div class="abs term" id="tm" style="left:140px;top:200px;width:1640px"><div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
     <pre style="padding:30px 40px;font-size:30px;line-height:1.7">${L.map((l, i) => `<div class="sl" data-t="${l[0]}" data-c="${l[2]}" style="min-height:1.7em;border-radius:8px">${l[1]}</div>`).join('')}</pre></div>
-  <div class="abs" id="ex1" style="left:80px;top:170px;width:1760px;border-radius:24px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.5)"><div id="ex1i" style="position:relative;transform-origin:0% 60%"><img src="footage/explorer_tx_summary.jpg" style="width:100%;display:block">
+  <div class="abs" id="ex1" style="left:80px;top:170px;width:1760px;border-radius:24px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.5)"><div id="ex1i" style="position:relative;transform-origin:0% 60%"><img src="footage/explorer_tx_summary.jpg" style="width:100%;display:block;filter:brightness(1.45) contrast(1.08)">
     <div class="box" id="r1" style="left:100px;top:452px;width:690px;height:62px"></div>
     <div class="abs pill" id="c1" style="left:100px;top:528px;background:var(--mint);color:#06301f">signed by the new user · status Success</div></div></div>
   <div class="abs" id="exl" style="left:80px;top:200px;width:1760px;padding:50px 60px;border-radius:24px;background:#222c3b;border:2px solid #3a4a63;box-shadow:0 40px 90px rgba(0,0,0,.5)">
@@ -252,7 +252,7 @@ SCENES[5] = { dur: 27, build() {
     <div class="xl" style="margin-top:46px;font:700 32px Segoe UI;color:#7fd8b4">fee 10,000 umec, paid by <span id="sv" style="color:#fff">me168vnj…r5mr = the Sponsor Vault</span></div>
     <div class="xl" style="position:relative;margin-top:12px;display:inline-block"><img src="footage/log_payer.png" style="display:block;height:52px"><div class="box" id="rl" style="left:470px;top:-8px;width:1100px;height:66px"></div></div>
     <div class="xl" style="margin-top:46px;font:600 32px Segoe UI;color:#dbe4f0">The user's wallet paid nothing. <span style="font-family:Consolas;color:#7fd8b4">node evidence/verify.mjs</span> checks this too.</div></div>
-  <div class="abs" id="ex2" style="left:80px;top:170px;width:1760px;border-radius:24px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.5)"><div id="ex2i" style="position:relative;transform-origin:0% 0%"><img src="footage/explorer_user_balance.jpg" style="width:100%;display:block">
+  <div class="abs" id="ex2" style="left:80px;top:170px;width:1760px;border-radius:24px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.5)"><div id="ex2i" style="position:relative;transform-origin:0% 0%"><img src="footage/explorer_user_balance.jpg" style="width:100%;display:block;filter:brightness(1.45) contrast(1.08)">
     <div class="box" id="r2" style="left:106px;top:218px;width:280px;height:90px"></div>
     <div class="abs pill" id="c2" style="left:106px;top:322px;background:var(--mint);color:#06301f">ME HUB balance: still 0 MEC</div>
     <div class="abs pill" id="c3" style="left:420px;top:62px;background:#fff1da;color:#9a5f06;font-size:26px">← total includes 1 MEC staked with the testnet ME ID · locked, can't pay fees</div></div></div>`
@@ -274,7 +274,7 @@ SCENES[5] = { dur: 27, build() {
   const b0 = document.querySelector('.b00'); if (b0) { const g = Math.max(0, 1 - Math.abs(t - 13.8)); b0.style.textShadow = g > 0 ? `0 0 ${26 * g}px #f4c27a` : '' }
   panel('ex1', 13.3, 15.4); byId('ex1i').style.transform = `scale(${lerp(1, 1.22, ease(ramp(t, 13.6, 15.4)))})`
   draw(byId('r1'), t, 13.9, .45); const c1 = pop(t, 14.3, .6); byId('c1').style.opacity = clamp(c1 * 2); byId('c1').style.transform = `scale(${lerp(.5, 1, c1)})`; if (t > 14.3) ev('ding', 14.3)
-  panel('exl', 15.05, 17.6); document.querySelectorAll('.xl').forEach((el, i) => { const f = fade(t, 15.5 + i * .12, .35); el.style.opacity = f; el.style.transform = `translateY(${lerp(20, 0, f)}px)` })
+  panel('exl', 15.05, 17.6); document.querySelectorAll('.xl').forEach((el, i) => { const f = fade(t, 15.1 + i * .05, .3); el.style.opacity = f; el.style.transform = `translateY(${lerp(20, 0, f)}px)` })
   draw(byId('rl'), t, 15.9, .5); const sv = byId('sv'), g = clamp(1 - Math.abs(t - 16.6) / .8); sv.style.textShadow = g > 0 ? `0 0 ${24 * g}px #7fd8b4` : ''
   panel('ex2', 17.25, 19.8); byId('ex2i').style.transform = `scale(${lerp(1, 1.28, ease(ramp(t, 17.5, 19.8)))})`
   draw(byId('r2'), t, 17.7, .45); const c2 = pop(t, 17.9, .6); byId('c2').style.opacity = clamp(c2 * 2); byId('c2').style.transform = `scale(${lerp(.5, 1, c2)})`; if (t > 17.9) ev('ding', 17.9)
@@ -342,8 +342,9 @@ SCENES['6b'] = { dur: 20.12, build() {
     el.style.transformOrigin = 'left center'; el.style.transform = `scale(${lerp(1.35, 1, p)}) translate(${sh}px, ${lerp(-24, 0, p)}px)`; if (t > a) ev(i === 1 ? 'thud' : 'pop', a) })
   kin(byId('s6b'), t, 1.4, { st: .03, y: 20, blur: 6 })
   document.querySelectorAll('.iss').forEach((el, i) => {
-    const a = 1.3 + i * .5, p = pop(t, a, .7); el.style.opacity = clamp(p * 2); el.style.transform = `translateX(${lerp(i % 2 ? 300 : -300, 0, p)}px) rotate(${lerp(i % 2 ? 4 : -4, 0, p)}deg)`; if (t > a) ev('pop', a)
-    const fa = 8.9 + i * .3, st = ease(ramp(t, fa - .25, fa + .05)); el.querySelector('.strike').style.width = st * 100 + '%'; el.querySelector('.q').style.opacity = lerp(1, .32, st)
+    const a = .6 + i * .45, p = pop(t, a, .7), fas = n => 8.9 + n * .38, foc = [0, 1, 2, 3, 4, 5].filter(n => t >= fas(n) - .1).pop()
+    el.style.opacity = clamp(p * 2) * (t > 8.8 && t < fas(5) + 1.2 && foc !== undefined && foc !== i ? .42 : 1); el.style.transform = `translateX(${lerp(i % 2 ? 300 : -300, 0, p)}px) rotate(${lerp(i % 2 ? 4 : -4, 0, p)}deg)`; if (t > a) ev('pop', a)
+    const fa = 8.9 + i * .38, st = ease(ramp(t, fa - .25, fa + .05)); el.querySelector('.strike').style.width = st * 100 + '%'; el.querySelector('.q').style.opacity = lerp(1, .32, st)
     const q = pop(t, fa, .6), an = el.querySelector('.a'); an.style.opacity = clamp(q * 2); an.style.transform = `translateX(${lerp(-40, 0, q)}px)`; if (t > fa) ev('ding', fa)
     const ex = i === 0 && t > 6.3 && t < 8.6 ? Math.sin(Math.PI * ramp(t, 6.3, 8.6)) : 0   // "like a vault that could promise more than it held"
     el.style.outline = ex > 0 ? `${6 * ex}px solid rgba(238,93,93,${.8 * ex})` : ''; if (i === 0 && t > 6.3) ev('pop', 6.3)
@@ -381,7 +382,7 @@ SCENES[7] = { dur: 8.9, build() {
 SCENES['8b'] = { dur: 9.49, build() {
   root.innerHTML = `<div class="bg-dark"></div>
   <div class="abs" style="left:140px;top:90px"><div class="cap" id="h8b" style="font-size:58px">Honest limits. <span style="color:var(--mint)">Next steps.</span></div></div>
-  <div class="abs" style="left:140px;top:270px;width:1640px;display:grid;grid-template-columns:1fr 1fr;gap:36px">
+  <div class="abs" style="left:140px;top:300px;width:1640px;display:grid;grid-template-columns:1fr 1fr;gap:36px">
     <div class="card" id="lim" style="padding:40px"><div style="font-size:24px;font-weight:800;letter-spacing:.12em;color:#9a5f06">NOT PROVEN YET</div>
       <div style="font-size:42px;line-height:1.45;margin-top:24px"><div class="bl" style="margin-bottom:14px">• Meta Earth Wallet support for fee grants</div><div class="bl" style="margin-bottom:14px">• ME Pass mini-app bridge spending a vault grant</div><div class="bl">• Mainnet</div></div></div>
     <div class="card" id="nxt" style="padding:40px;border-color:var(--mint)"><div style="font-size:24px;font-weight:800;letter-spacing:.12em;color:#0b7a52">NEXT</div>
@@ -396,7 +397,7 @@ SCENES['8b'] = { dur: 9.49, build() {
 }}
 
 // 8. End card
-SCENES[8] = { dur: 7, build() {
+SCENES[8] = { dur: 10, build() {
   root.innerHTML = `<div class="bg-dark"></div>
   <div class="abs" id="e" style="left:140px;top:330px"><div id="ek" style="font-size:30px;font-weight:700;letter-spacing:.14em;color:var(--mint)">MEKIT SPONSOR</div>
   <div class="cap" id="et" style="font-size:104px;margin-top:20px">One verified human.<br>One first step, <span style="color:var(--mint)">paid.</span></div>
@@ -436,8 +437,8 @@ SCENES['R'] = { dur: 13.42, build() {
   this.eligible = eligible
 }, render(t) {
   kin(byId('hR'), t, .1, { sound: true })
-  const h = pop(t, 2.5, .8); byId('hub').style.opacity = clamp(h * 2); byId('hub').style.transform = `translateY(${lerp(-120, 0, h) + (t > 3.3 ? bob(t, 0, 4) : 0)}px) scale(${lerp(.7, 1, h)})`; if (t > 2.5) ev('pop', 2.5)
-  byId('hubi').style.transform = `rotate(${bob(t, 1, 6, 2)}deg) scale(${1 + .08 * Math.max(0, Math.sin((t - 2.5) * 3)) * (t > 2.5 ? 1 : 0)})`
+  const h = pop(t, 1.0, .8); byId('hub').style.opacity = clamp(h * 2); byId('hub').style.transform = `translateY(${lerp(-120, 0, h) + (t > 1.8 ? bob(t, 0, 4) : 0)}px) scale(${lerp(.7, 1, h)})`; if (t > 1.0) ev('pop', 1.0)
+  byId('hubi').style.transform = `rotate(${bob(t, 1, 6, 2)}deg) scale(${1 + .08 * Math.max(0, Math.sin((t - 1.0) * 3)) * (t > 1.0 ? 1 : 0)})`
   const from = [[-700, 80, -14], [0, 520, 0], [700, 80, 14]]
   document.querySelectorAll('.ap').forEach((el, i) => {
     const a = 4.6 + i * .5, p = pop(t, a, .8), [fx, fy, fr] = from[i]
@@ -475,11 +476,12 @@ SCENES['C'] = { dur: 11.36, build() {
     <div style="margin-top:16px;color:#fff"><span id="aln" style="font:800 92px Segoe UI;display:inline-block">${LIMIT.toLocaleString('en-US')}</span><span style="font:700 34px Segoe UI;color:#9fb0c8"> umec</span></div>
     <div style="margin-top:20px;height:40px;border-radius:20px;background:#24344e;overflow:hidden"><div id="alb" style="height:100%;width:100%;background:var(--mint)"></div></div>
     <div style="font-size:28px;color:#9fb0c8;margin-top:18px">of ${LIMIT.toLocaleString('en-US')} umec per human per 24 h</div>
+    <div style="font-size:26px;color:#7fd8b4;margin-top:6px">= ${(LIMIT / 1e8).toFixed(5).replace(/0+$/, '')} MEC (1 MEC = 10⁸ umec)</div>
     <div id="alw" style="font-size:30px;font-weight:700;color:var(--coral);margin-top:22px;opacity:0">${(LIMIT - 2 * FEE).toLocaleString('en-US')} left: not enough for tx 3</div></div>
   <div class="abs" id="ftC" style="left:140px;top:900px;font-size:34px;color:#dfe8f5;opacity:0">The limit is a native <span style="color:var(--mint);font-weight:700">PeriodicAllowance</span>: the chain enforces it, not our server.</div>`
 }, render(t) {
   kin(byId('hC'), t, .1, { sound: true }); kin(byId('sC'), t, .9, { st: .03, y: 20, blur: 6 })
-  const al = pop(t, 1.4, .8); byId('al').style.opacity = clamp(al * 2); byId('al').style.transform = `translateX(${lerp(400, 0, al)}px) rotate(${lerp(6, 0, al)}deg) translateY(${t > 2.2 ? bob(t, 1, 4) : 0}px)`; if (t > 1.4) ev('swoosh', 1.4)
+  const al = pop(t, .7, .8); byId('al').style.opacity = clamp(al * 2); byId('al').style.transform = `translateX(${lerp(400, 0, al)}px) rotate(${lerp(6, 0, al)}deg) translateY(${t > 2.2 ? bob(t, 1, 4) : 0}px)`; if (t > 1.4) ev('swoosh', 1.4)
   const IN = [3.3, 4.2, 8.3], OK = [6.0, 7.0, 9.0]
   document.querySelectorAll('.tx').forEach((el, i) => {
     const p = pop(t, IN[i], .7); el.style.opacity = clamp(p * 2)

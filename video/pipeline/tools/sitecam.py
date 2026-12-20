@@ -6,21 +6,18 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H, FPS = 1920, 1080, 30
 KEYS = {
-    # 4: vault panel full width; eligible card a little closer (hides the next section's title);
-    #    "already sponsored" / "no ME ID" cards with the live grant panel closer still
-    '4': [(0, 1, 960, 540, 0), (10.6, 1, 960, 540, 0), (11.3, 1.12, 960, 482, 1), (14.5, 1.12, 960, 482, 1),
-          (15.3, 1.55, 1260, 500, 0), (17.7, 1.55, 1260, 500, 0), (18.4, 1.12, 960, 482, 1), (19.5, 1.12, 960, 482, 1),
-          (20.2, 1.55, 1260, 500, 0)],
-    # 4b: guestbook (previous section peeks at the bottom), evidence list, then the SDK code closer
-    '4b': [(0, 1, 960, 540, 1), (1.6, 1, 960, 540, 1), (2.2, 1, 960, 540, 0), (6.0, 1, 960, 540, 0), (6.7, 1.35, 760, 520, 0)],
-    '4c': [(0, 1, 960, 540, 0)],
+    # 4 (cut clip): live vault with a slow push, cross-fade at 4.7 s into the demo user's check (next section masked
+    #   while the result loads), then close on the "already sponsored" card and its live grant panel
+    '4': [(0, 1.0, 960, 540, 0), (4.6, 1.08, 960, 520, 0), (4.9, 1.12, 960, 482, 1), (5.9, 1.12, 960, 482, 1), (6.7, 1.55, 1260, 500, 0), (10.5, 1.66, 1230, 520, 0)],   # keeps drifting: no still frames
+    # 4b (cut clip): the SDK tabs, easing closer
+    '4b': [(0, 1.0, 960, 540, 0), (8.5, 1.07, 900, 560, 0)],   # whole page width: any zoom clips the left-aligned title; bottom masked
+    '4c': [(0, 1, 960, 540, 1)],   # mask the half-shown help boxes at the bottom
 }
 # the light page sits in a framed window on the dark film background, with one headline per beat of the narration
 CAPS = {
-    '4': [(0, 'Anyone can check the live vault.', ''), (6.6, 'A verified human:', 'eligible.'),
-          (14.6, 'Already sponsored:', 'one grant per human.'), (18.4, 'No ME ID:', 'refused, with a reason.')],
-    '4b': [(0, 'The first sponsored signatures.', ''), (1.9, 'Every claim links to', 'its transaction.'), (6.0, 'The integration code is', 'the real SDK.')],
-    '4c': [(0, 'Users can also claim', 'on the web.'), (7.4, 'The relayer holds 0 MEC.', 'The vault decides.')],
+    '4': [(0, 'Anyone can check the live vault.', ''), (4.8, 'Our demo user:', 'already sponsored.')],
+    '4b': [(0, 'The integration code is', 'the real SDK.')],
+    '4c': [(0, 'Users can also claim', 'on the web.'), (4.6, 'The relayer holds 0 MEC.', 'The vault checks.'), (8.4, 'No ME ID:', 'refused, with a reason.')],
 }
 S, FX, FY = .80, 192, 182   # page scale and its top-left corner in the film frame
 
