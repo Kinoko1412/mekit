@@ -3,17 +3,45 @@ import json, os, subprocess, wave, numpy as np
 from scipy.signal import lfilter, butter
 import pathlib; HERE = pathlib.Path(__file__).resolve().parent.parent; VID = os.environ.get('VID', str(HERE / 'work')).replace('\\', '/'); V = str(HERE.parent).replace('\\', '/'); SR = 48000
 ORDER = ['0', '1', '2', '3', '5', '4', '4b', '4c', '6', 'R', 'C', '6b', '7', '8b', '8']
-TRANS = ['slideleft', 'smoothleft', 'circleopen', 'smoothleft', 'fade', 'smoothup', 'smoothleft', 'smoothleft', 'smoothup', 'smoothleft', 'fade', 'smoothleft', 'smoothup', 'fade']   # into each of ORDER[1:]; 4c smoothleft, R smoothup, C -> 6b fade
+TRANS = ['slideleft', 'smoothleft', 'circleopen', 'smoothleft', 'fadeblack', 'smoothup', 'fade', 'fadeblack', 'smoothup', 'smoothleft', 'fade', 'smoothleft', 'smoothup', 'fade']   # into each of ORDER[1:]; the light site block (4, 4b, 4c) is entered and left through black, R smoothup, C -> 6b fade
 assert len(TRANS) == len(ORDER) - 1
 WHOOSH = {'1', '5', '6b', '8'}   # act breaks only; other cuts ride on the music
 X = 0.6
 def dur(p): return float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', p], capture_output=True, text=True).stdout)
+# site recordings wait on the network; squeeze every still stretch (no visible change) down to KEEP seconds
+SITE, KEEP = ('4', '4b', '4c'), 1.6   # after the slight slow-down below a kept still stays under 2 s
+def tighten(src, dst):
+    W, H, F = 192, 108, 10   # same measure as tools/motion.py
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', src, '-vf', f'fps={F},scale={W}:{H},format=gray', '-f', 'rawvideo', '-'], capture_output=True).stdout
+    fr = np.frombuffer(raw, np.uint8).reshape(-1, H, W).astype(np.int16); still = list(np.abs(np.diff(fr, axis=0)).mean(axis=(1, 2)) < 0.15) + [False]
+    cuts, a = [], None
+    for i, v in enumerate(still):
+        if v and a is None: a = i
+        elif not v and a is not None:
+            t0, t1 = (a + 1) / F, (i + 1) / F
+            if t1 - t0 > KEEP: cuts.append((round(t0 + KEEP / 2, 2), round(t1 - KEEP / 2, 2)))
+            a = None
+    if not cuts: subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', src, '-c', 'copy', dst], check=True); return cuts
+    sel = '+'.join(f'between(t,{x},{y})' for x, y in cuts)
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', src, '-vf', f"select='not({sel})',setpts=N/30/TB,fps=30", '-an', '-c:v', 'libx264', '-crf', '16', dst], check=True)
+    return cuts
+SRC = {}
+for s in ORDER:
+    SRC[s] = f'{VID}/out/v_{s}.mp4'
+    if s in SITE:
+        SRC[s] = f'{VID}/out/v_{s}_tight.mp4'; c = tighten(f'{VID}/out/v_{s}.mp4', SRC[s])
+        print(f'{s:>3} squeezed', round(sum(y - x for x, y in c), 2), 's of still frames at', c)
+        need = dur(f'{V}/voice/{s}.mp3') + .45 + .55 + (.5 if s == '4' else 0); have = dur(SRC[s])
+        if have < need:   # slow it a little rather than freeze the last frame under the narration
+            f = need / have; subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', SRC[s], '-vf', f'setpts={f:.4f}*PTS,fps=30', '-an', '-c:v', 'libx264', '-crf', '16', SRC[s].replace('_tight', '_fit')], check=True)
+            SRC[s] = SRC[s].replace('_tight', '_fit'); print(f'{s:>3} slowed x{f:.3f} to cover its narration')
 seg = []
 for s in ORDER:
-    vd, ad = dur(f'{VID}/out/v_{s}.mp4'), dur(f'{V}/voice/{s}.mp3')
+    vd, ad = dur(SRC[s]), dur(f'{V}/voice/{s}.mp3')
     vdel = .3 if s == '0' else .45
-    if s in ('4', '4c'): D = vd; ss = 0  # keep the head: live numbers count up (4), the whole claim + registry tour (4c)
-    elif s == '4b': D = min(vd, ad + vdel + 1.2); ss = max(0, vd - D)
+    if s == '4': ss = .5; D = max(vd - ss, ad + vdel + .55)   # skip the page top flashing by; keep the vault numbers counting up
+    elif s == '4c': D = min(vd, ad + vdel + 3.0); ss = 0   # keep the head: claim demo, ends on the refusal (relay replies take 2-4 s)
+    elif s == '4b': D = max(min(vd, ad + vdel + 1.2), ad + vdel + .55); ss = max(0, vd - D)
     else: D = max(vd, ad + vdel + .55); ss = 0
     seg.append(dict(s=s, vd=vd, ad=ad, D=round(D, 3), ss=round(ss, 3), vdel=vdel))
 # start of each scene in the final film
@@ -28,7 +56,7 @@ for g in seg:
     s, D = g['s'], g['D']
     vf = f"tpad=stop_mode=clone:stop_duration=10,trim=0:{D},setpts=PTS-STARTPTS"
     vf += ",fps=30,format=yuv420p,settb=1/30"
-    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-ss', str(g['ss']), '-i', f'{VID}/out/v_{s}.mp4', '-vf', vf, '-an', '-c:v', 'libx264', '-crf', '16', f'{VID}/out/t_{s}.mp4'], check=True)
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-ss', str(g['ss']), '-i', SRC[s], '-vf', vf, '-an', '-c:v', 'libx264', '-crf', '16', f'{VID}/out/t_{s}.mp4'], check=True)
 inputs = sum([['-i', f'{VID}/out/t_{g["s"]}.mp4'] for g in seg], [])
 fc, prev = [], '[0:v]'
 for i in range(1, len(seg)):
@@ -77,12 +105,19 @@ for i in range(1, len(seg)):   # transition whoosh, peaks mid-transition
     place(fx, np.stack([w * (1 - np.clip(pan, 0, 1)), w * (1 + np.clip(pan, -1, 0))], 1), seg[i]['start'] - .05)
 subprocess.run(['python', '-X', 'utf8', str(HERE / 'tools' / 'music.py'), str(TOTAL + .5), f'{VID}/out/music.wav'], check=True)
 music = load(f'{VID}/out/music.wav')[:N]; music = np.pad(music, ((0, N - len(music)), (0, 0)))
-# duck music under the voice: smoothed voice envelope -> gain 1.0 .. 0.35
-e = np.abs(voice).max(1); k = int(.25 * SR); c = np.concatenate([[0], np.cumsum(e)]); i = np.arange(len(e)); e = (c[np.minimum(i + k // 2, len(e))] - c[np.maximum(i - k // 2, 0)]) / k
-e = np.clip(e / (e.max() * .25), 0, 1); a = 1 - .65 * e
-b, a2 = butter(1, 3 / (SR / 2)); a = lfilter(b, a2, a)
-mix = voice * 1.0 + fx * .8 + music * .30 * a[:, None]
+# duck music under the voice: smoothed envelope, held 0.25 s either side (no pumping between words) -> gain 1.0 .. 0.08
+from scipy.ndimage import maximum_filter1d
+e = np.abs(voice).max(1); k = int(.1 * SR); c = np.concatenate([[0], np.cumsum(e)]); i = np.arange(len(e)); e = (c[np.minimum(i + k // 2, len(e))] - c[np.maximum(i - k // 2, 0)]) / k
+e = maximum_filter1d(e, size=int(.5 * SR))
+MUSIC = .45   # music bed level when nobody speaks
+e = np.clip(e / (e.max() * .15), 0, 1); a = 1 - .92 * e   # under the voice: .45 x .08, about 18 LU below it
+b, a2 = butter(1, 10 / (SR / 2)); a = lfilter(b, a2, a)
+mix = voice * 1.0 + fx * .8 + music * MUSIC * a[:, None]
 mix /= max(1.0, np.abs(mix).max() / .95)
+def wav(path, x):   # stems for review: voice, fx and the ducked music, at the gains they have in the mix
+    w = wave.open(path, 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(x, -1, 1) * 32767).astype('<i2').tobytes()); w.close()
+g = max(1.0, np.abs(voice * 1.0 + fx * .8 + music * MUSIC * a[:, None]).max() / .95)
+for name, x in (('voice', voice), ('fx', fx * .8), ('music', music * MUSIC * a[:, None])): wav(f'{VID}/out/stem_{name}.wav', x / g)
 w = wave.open(f'{VID}/out/mix.wav', 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype('<i2').tobytes()); w.close()
 subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', f'{VID}/out/picture.mp4', '-i', f'{VID}/out/mix.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p',
   '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k',

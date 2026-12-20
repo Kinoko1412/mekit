@@ -27,16 +27,13 @@ const OUT = process.argv[2] || 'site_rec'; const SHOT = process.argv[3] || 'a'; 
       await click(`button[data-sample^="${smp}"]`); await wait(1500)
       await p.evaluate(() => { const v = document.querySelector('#verdict'); if (v) window.scrollTo({ top: v.getBoundingClientRect().top + scrollY - 150, behavior: 'smooth' }) }); await wait(3000)
     }
-  } else if (SHOT === 'c') {  // narration 4c (~19 s): claim on the web (demo wallets only, never the Claim button), then the registry
+  } else if (SHOT === 'c') {  // narration 4c (~14 s): claim on the web with the demo wallets (never the Claim button); the registry is scene R
+    await p.evaluate(() => { const f = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function (o) { return f.call(this, { ...(o || {}), preventScroll: true }) } })   // recording only: the demo buttons focus the input, which jumps the zoomed page
     const settled = async () => { await p.waitForFunction(() => { const o = document.querySelector('#claimOut'); return o && !/Asking/.test(o.innerText) && o.innerText.trim().length > 40 }, null, { timeout: 15000 }) }
     await scrollTo('#claimForm', 30, true); await wait(500)
     await click('#claimDemoYes'); await wait(150); await click('#claimCheck'); await settled(); await scrollTo('#claimOut', 150); await wait(1600)   // already claimed + the live grant panel
-    await scrollTo('#claimForm', 30)   // the demo-wallet focus() scrolls the zoomed page; come back to the buttons smoothly
-    await click('#claimDemoNo'); await wait(150); await click('#claimCheck'); await wait(300); await settled(); await scrollTo('#claimOut', 150); await wait(1400)   // refused: no ME ID
-    await scrollTo('#registry', 10); await wait(1500)            // three vaults, live balances
-    await cursorTo('#regAddr'); await p.locator('#regAddr').fill(''); await p.locator('#regAddr').pressSequentially('me1e20f9ssru0jqfkyjpv2qhfzqkmadds8wd7ddeg', { delay: 18 })
-    await click('#regBtn'); await p.waitForSelector('.reg-row', { timeout: 15000 }); await wait(300)
-    await p.evaluate(() => window.scrollBy({ top: 380, behavior: 'smooth' })); await wait(2000)
+    await scrollTo('#claimForm', 30)   // back up to the demo buttons
+    await click('#claimDemoNo'); await wait(150); await click('#claimCheck'); await wait(300); await settled(); await scrollTo('#claimOut', 150); await wait(4600)   // refused: no ME ID (hold: the narration runs ~14 s)
   } else {             // narration 4b (~16 s): guestbook, evidence, integrate
     await wait(3400)
     await scrollTo('#evidence', 10, true); await wait(2400)
