@@ -440,10 +440,10 @@ h2 { font-size: 38px; line-height: 1.15; margin: 0 0 8px; }
 .reg-card.paused { opacity: .6; }
 .reg-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .reg-ic { flex: none; width: 48px; height: 48px; border-radius: 15px; background: var(--brand); color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 800; box-shadow: 0 10px 22px -10px rgba(22,163,74,.9); }
-.reg-name { min-width: 0; flex: 1; }
+.reg-name { min-width: 0; flex: 1 1 180px; }
 .reg-name b { display: block; font-size: 20px; line-height: 1.25; }
 .reg-name a { font-size: 14px; text-decoration: none; }
-.reg-tag { font-size: 12.5px; font-weight: 800; color: #5b21b6; background: var(--violet-soft); border-radius: 999px; padding: 4px 10px; }
+.reg-tag { flex: none; font-size: 12.5px; font-weight: 800; color: #5b21b6; background: var(--violet-soft); border-radius: 999px; padding: 4px 10px; }
 .reg-num { font-size: 40px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 8px; line-height: 1.1; }
 .reg-num small { font-size: 16px; color: var(--muted); letter-spacing: 0; }
 .reg-num .skel { background: linear-gradient(90deg, #eef2ef, #f8faf9, #eef2ef); background-size: 200% 100%; }
